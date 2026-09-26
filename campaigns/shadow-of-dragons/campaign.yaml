@@ -1,0 +1,23 @@
+# Campaign configuration: Shadow of Dragons
+# Pointers to external locations the toolkit reads from or writes to.
+#
+# Machine- and account-specific values are not stored here. Each `*_env` key
+# names an environment variable defined in the git-ignored `.env` file at the
+# repo root (see `.env.example` for the template).
+
+name: Shadow of Dragons
+slug: shadow-of-dragons
+
+sources:
+  # Obsidian vault: source of truth for campaign notes and lore.
+  # Treat as read-only unless explicitly asked to modify it.
+  obsidian_vault:
+    path_env: SHADOW_OF_DRAGONS_VAULT_PATH
+
+publishing:
+  # Jekyll site deployed to GitHub Pages. Player-facing "live" notes go here.
+  # Public: confirm before committing or pushing.
+  site_repo:
+    path_env: SHADOW_OF_DRAGONS_SITE_REPO_PATH
+    remote_env: SHADOW_OF_DRAGONS_SITE_REPO_REMOTE
+    generator: jekyll
