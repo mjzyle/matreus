@@ -16,6 +16,20 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | `campaigns/<campaign>/campaign.yaml` | Per-campaign config (committed). Names the env vars that hold local and account-specific values. |
 | `.env.example` | Committed template listing every env var the toolkit expects. |
 | `.env` | Git-ignored. Machine- and account-specific values (local paths, git remotes, future secrets). |
+| `matreus/` | Python package: the toolkit's code. Each tool is a plain function plus a thin CLI. |
+| `tests/` | pytest suite. |
+
+## Development
+
+- Python 3.10+, in a project-local virtual environment at `.venv` (git-ignored).
+  - Setup: `py -3.10 -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"`
+  - Tests: `.venv\Scripts\python -m pytest --doctest-modules matreus tests`
+- **Design tools to be agent-friendly:** a typed library function that returns plain data, a CLI wrapper with a `--json` flag, non-zero exit codes on failure, and never destructive by default (no overwriting or deleting sources unless explicitly asked).
+
+## Tools
+
+- **`matreus-image`** (`matreus/images.py`): resize images to a max width (default 1600px), convert to JPEG (quality 85), rename to a lowercase URL-safe name, strip metadata (incl. GPS). Use it before adding any image to the site, e.g. `.venv\Scripts\matreus-image "Some Art.PNG" -o <site>\docs\assets\images\ch5`.
+- **`matreus-sync-chapter`** (`matreus/chapters.py`): vault chapter → site chapter page, with images and automated style rules (`matreus/style.py`). Dry run by default; `--write` to apply, `--json` for agents.
 
 ## Campaigns
 
@@ -36,6 +50,14 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 - **Log engineering decisions.** When we make a notable technical choice (architecture, tooling, data format, a tradeoff we weighed, a problem we solved), add a dated entry to `docs/engineering-log.md`. Campaign content decisions don't go there.
 - **Prefer simple, readable solutions.** This is a portfolio project: code should be easy for a stranger to follow. Avoid clever tricks and premature abstraction.
 - **Platform:** Windows 11. Paths in config use Windows form; tools should handle spaces and `&` in paths (the vault path has both).
+
+## Campaign content conventions
+
+- **Sync direction is vault → site.** The Obsidian vault is the source of truth for story content; the site repo receives edited copies. (A one-time site → vault true-up was done in Sept 2026.)
+- **Publishing style lives in `campaigns/shadow-of-dragons/style-guide.md`**: a running list of rules (e.g. second-person voice, `--` → em dash). When the user makes a new style decision, add it there.
+- **To update a chapter on the site, use the `sync-chapter` skill** (`.claude/skills/sync-chapter/`). It plans, reviews, and asks before each step.
+- **Terms:** *sync* = write into the local site repo; *commit* = local git commit; *publish* = push to GitHub (the only step that goes live, and only from `master`). Each needs its own approval.
+- Preserve Obsidian-only structure when editing vault pages: frontmatter, numbered section headings, `#canon` / `#session-N` tags, and `[[wikilinks]]`.
 
 ## Tone and style for public-facing content
 
