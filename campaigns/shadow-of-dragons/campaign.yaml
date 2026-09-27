@@ -13,6 +13,7 @@ sources:
   # Treat as read-only unless explicitly asked to modify it.
   obsidian_vault:
     path_env: SHADOW_OF_DRAGONS_VAULT_PATH
+    story_dir: Campaign Story          # chapter notes, relative to the vault
 
 publishing:
   # Jekyll site deployed to GitHub Pages. Player-facing "live" notes go here.
@@ -21,3 +22,6 @@ publishing:
     path_env: SHADOW_OF_DRAGONS_SITE_REPO_PATH
     remote_env: SHADOW_OF_DRAGONS_SITE_REPO_REMOTE
     generator: jekyll
+    chapters_dir: docs/_chapters       # relative to the site repo
+    images_dir: docs/assets/images     # chapter N's images go in ch<N>/
+    images_url: /assets/images         # images_dir as a site URL path
