@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ handout.name }}</title>
+<style>
+  @font-face { font-family: "Cinzel"; src: url("{{ fonts_url }}/Cinzel.ttf"); font-weight: 400 900; }
+  @font-face { font-family: "EB Garamond"; src: url("{{ fonts_url }}/EBGaramond.ttf"); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url("{{ fonts_url }}/EBGaramond-Italic.ttf"); font-weight: 400 800; font-style: italic; }
+
+  :root {
+    --ink: #3b2716;
+    --faded-ink: #6b4a2b;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    width: {{ width }}px;
+    height: {{ height }}px;
+    overflow: hidden;
+    background: #ffffff;              /* outside the torn edge: the printer's paper */
+  }
+
+  /* The sheet: old, uneven parchment with stains, darkened (almost scorched) edges, and torn borders. */
+  .paper {
+    position: absolute;
+    inset: 16px;
+    clip-path: {{ clip_path }};
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.22  0 0 0 0 0.08  0 0 0 0.14 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      {{ stains }},
+      radial-gradient(ellipse at 50% 45%, #efe0b9 0%, #e2cb98 60%, #c9a66b 100%);
+    box-shadow: inset 0 0 70px rgba(80, 45, 15, 0.55), inset 0 0 14px rgba(60, 30, 8, 0.6);
+  }
+
+  .content {
+    position: absolute;
+    inset: 72px 54px 64px 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    font-size: {{ font_max }}px;
+    color: var(--ink);
+  }
+
+  h1 {
+    margin: 0 0 0.4em;
+    text-align: center;
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 1.35em;
+    letter-spacing: 0.08em;
+    color: var(--faded-ink);
+  }
+
+  .stanza {
+    display: grid;
+    grid-template-columns: 4.6em 1fr 4.6em;
+    align-items: center;
+    gap: 0.6em;
+  }
+
+  .verse {
+    font-family: "EB Garamond", Georgia, serif;
+    font-style: italic;
+    line-height: 1.45;
+    text-align: center;
+    /* a touch of bleed, like ink soaked into old paper */
+    text-shadow: 0 0 0.6px rgba(59, 39, 22, 0.55);
+  }
+  .verse em { font-style: normal; }
+  .stanza:first-of-type .verse .line:first-child::first-letter {
+    font-family: "Cinzel", serif;
+    font-style: normal;
+    font-size: 1.9em;
+    line-height: 0.8;
+    color: #6e2a17;
+  }
+
+  .margin {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.15em;
+  }
+  .glyph {
+    width: 4.2em;
+    height: 4.2em;
+    color: var(--ink);
+    opacity: 0.82;
+    mix-blend-mode: multiply;
+  }
+  .margin.many .glyph { width: 2em; height: 2em; }   /* several drawings share a margin */
+  .glyph svg { width: 100%; height: 100%; filter: url(#rough-ink); overflow: visible; }
+</style>
+</head>
+<body>
+  <!-- Roughens every drawn line a little, so the glyphs look hand-drawn. -->
+  <svg width="0" height="0" style="position: absolute">
+    <filter id="rough-ink">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="3"/>
+    </filter>
+  </svg>
+
+  <div class="paper"></div>
+
+  <main class="content">
+    {% if handout.title %}<h1>{{ handout.title }}</h1>{% endif %}
+    {# One margin's drawings, each tilted a little (tilts are seeded, so they're the same every render). #}
+    {% macro margin(glyphs, offset) -%}
+      <div class="margin{{ ' many' if glyphs | length > 1 else '' }}">
+        {% for glyph in glyphs %}
+          <div class="glyph" style="transform: rotate({{ tilts[(offset + loop.index0) % tilts | length] }}deg);{% if glyph.pigment %} --pigment: {{ glyph.pigment }};{% endif %}">{{ glyph_svgs[glyph.name] | safe }}</div>
+        {% endfor %}
+      </div>
+    {%- endmacro %}
+
+    {% for stanza in handout.stanzas %}
+      {% set sides = handout.margins.get(loop.index, {"left": [], "right": []}) %}
+      <section class="stanza">
+        {{ margin(sides.left, loop.index * 8) }}
+        <div class="verse">{% for line in stanza %}<div class="line">{{ line | safe }}</div>{% endfor %}</div>
+        {{ margin(sides.right, loop.index * 8 + 4) }}
+      </section>
+    {% endfor %}
+  </main>
+
+  <script>
+    // Shrink everything (text and drawings are sized in em) until it fits the sheet, then report back.
+    document.fonts.ready.then(() => {
+      const content = document.querySelector(".content");
+      const overflowing = () => content.scrollHeight > content.clientHeight + 1;
+      let size = {{ font_max }};
+      while (overflowing() && size > {{ font_min }}) {
+        size -= 0.5;
+        content.style.fontSize = size + "px";
+      }
+      window.renderReport = { font_px: size, overflow: overflowing() };
+    });
+  </script>
+</body>
+</html>
