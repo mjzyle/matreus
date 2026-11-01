@@ -187,7 +187,7 @@ def _parse_section(title: str, lines: list[str], warnings: list[str]) -> Section
 
     image = None
     if lines and (EMBED.match(lines[0]) or MARKDOWN_IMAGE.match(lines[0])):
-        image = _parse_image(lines[0])
+        image = parse_image(lines[0])
         lines = lines[1:]
         if lines and ITALIC_LINE.match(lines[0]):
             italic = ITALIC_LINE.match(lines[0])
@@ -210,7 +210,7 @@ def _parse_section(title: str, lines: list[str], warnings: list[str]) -> Section
     return Section(title=title, body=body, image=image)
 
 
-def _parse_image(line: str) -> SectionImage:
+def parse_image(line: str) -> SectionImage:
     embed = EMBED.match(line)
     if embed:
         name, *options = [part.strip() for part in embed.group(1).split("|")]
@@ -247,7 +247,7 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-class _IndentedDumper(yaml.SafeDumper):
+class IndentedDumper(yaml.SafeDumper):
     """Indent list items under their key (`art:\\n  - src: ...`), matching hand-written front matter."""
 
     def increase_indent(self, flow=False, indentless=False):
@@ -266,7 +266,7 @@ def render_site_chapter(chapter: VaultChapter, art: list[dict], existing_front: 
             front[key] = value
 
     front_text = yaml.dump(
-        front, Dumper=_IndentedDumper, sort_keys=False, allow_unicode=True, width=1000,
+        front, Dumper=IndentedDumper, sort_keys=False, allow_unicode=True, width=1000,
     ).strip()
     parts = [f"*{chapter.summary}*"]
     parts += [f"## {section.title}\n\n{section.body}" for section in chapter.sections]

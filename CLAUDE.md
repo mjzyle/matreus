@@ -13,6 +13,7 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | --- | --- |
 | `CLAUDE.md` | Context for Claude: project purpose, working agreements, tone. |
 | `docs/engineering-log.md` | Dated log of engineering, design, and development decisions. |
+| `docs/backlog.md` | Open toolkit work (campaign-content items go in the vault's `Backlog.md`). |
 | `campaigns/<campaign>/campaign.yaml` | Per-campaign config (committed). Names the env vars that hold local and account-specific values. |
 | `.env.example` | Committed template listing every env var the toolkit expects. |
 | `.env` | Git-ignored. Machine- and account-specific values (local paths, git remotes, future secrets). |
@@ -30,6 +31,10 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 
 - **`matreus-image`** (`matreus/images.py`): resize images to a max width (default 1600px), convert to JPEG (quality 85), rename to a lowercase URL-safe name, strip metadata (incl. GPS). Use it before adding any image to the site, e.g. `.venv\Scripts\matreus-image "Some Art.PNG" -o <site>\docs\assets\images\ch5`.
 - **`matreus-sync-chapter`** (`matreus/chapters.py`): vault chapter → site chapter page, with images and automated style rules (`matreus/style.py`). Dry run by default; `--write` to apply, `--json` for agents.
+- **`matreus-sync-page`** (`matreus/pages.py`): vault wiki note (e.g. `Party/Celeana.md`) → site collection page, publishing only the details and sections approved under `wiki:` in `campaign.yaml`. Same flags as `matreus-sync-chapter`.
+- **`matreus-item-card`** (`matreus/items.py`): vault item note (`Mechanics/Items/<Name>.md`) → 1920×1080 fantasy-styled card PNG, with a placeholder symbol until art is added. HTML/CSS template (`matreus/templates/`) rendered by headless Chromium (`matreus/render.py`, Playwright); themes in `matreus/themes/`. Renders a preview to the temp folder by default; `--write` saves into the vault (`--force` to replace), `--theme`, `--list`, `--json`. Needs `.venv\Scripts\python -m playwright install chromium` once per machine.
+- **`matreus-shop`** (`matreus/shops.py`): vault shop note (`Mechanics/Shops/<Name>.md`) → player and DM one-sheets (US Letter landscape, PNG + PDF) plus a set of item cards in the shop's theme, saved into `Mechanics/Shops/<Name>/`. Prices come from DMG rarity × the shop's tier, unless overridden. Same preview/`--write`/`--force`/`--json` flags as the card tool, plus `--no-cards`, `--list`, and `--sold "Item=N"` to lower stock after a purchase.
+- **`matreus-handout`** (`matreus/handouts.py`): vault handout note (verse or prose, plus margin drawings chosen in frontmatter) → aged, torn parchment printout: US Letter portrait PDF and PNG, saved next to the note. The drawings are original line art in `matreus/assets/glyphs/`. Same preview/`--write`/`--force`/`--json` flags, plus `--list` and `--glyphs`.
 
 ## Campaigns
 
@@ -56,7 +61,13 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 - **Sync direction is vault → site.** The Obsidian vault is the source of truth for story content; the site repo receives edited copies. (A one-time site → vault true-up was done in Sept 2026.)
 - **Publishing style lives in `campaigns/shadow-of-dragons/style-guide.md`**: a running list of rules (e.g. second-person voice, `--` → em dash). When the user makes a new style decision, add it there.
 - **To update a chapter on the site, use the `sync-chapter` skill** (`.claude/skills/sync-chapter/`). It plans, reviews, and asks before each step.
-- **Terms:** *sync* = write into the local site repo; *commit* = local git commit; *publish* = push to GitHub (the only step that goes live, and only from `master`). Each needs its own approval.
+- **To make a player handout (a poem, letter, or prophecy on parchment), use the `make-handout` skill** (`.claude/skills/make-handout/`). Handouts live in the folder named under `handouts:` in `campaign.yaml` (`Prep/` for now, while the DM decides how to organize them).
+- **To build or update a shop, use the `make-shop` skill** (`.claude/skills/make-shop/`). It covers the whole DM workflow: concept from the story, stock and prices, daily selling limits, a haggling guide, rendering, and recording purchases.
+- **To make or update a magic-item card, use the `make-item` skill** (`.claude/skills/make-item/`). Items and shops are game mechanics, not lore: they live in the vault under `Mechanics/` (DMG text and D&D Beyond art are fine there) and never go in this repo or on the public site. `Mechanics/Item Ledger.md` tracks offered / claimed / attuned items.
+- **Rulebook editions are mixed:** Shadow of Dragons uses the **2024 (5.5e) DMG** but the **2014 (5e) PHB and Monster Manual**. Cards cite the item's DMG page (`page:` in the note) each spell's PHB 2014 page (from `campaigns/shadow-of-dragons/spell-pages.yaml`), and each stat block's MM 2014 page (from `creature-pages.yaml`). Don't assume 2024 rules for spells or monsters. Making this configurable is in `docs/backlog.md`.
+- **To update a wiki page (e.g. a party member), use the `sync-page` skill** (`.claude/skills/sync-page/`). Wiki categories each have a dropdown menu in the site header, defined in the site's `docs/_data/navigation.yml`.
+- **Terms:** *sync* = write into the local site repo; *commit* = local git commit; *publish* = push to GitHub (the only step that goes live, and only from `main`). Each needs its own approval.
+- **`Backlog.md` at the vault root tracks open items in the campaign notes** (writing, fixes, organizing, what's ready to publish). Toolkit and site-code work doesn't go there. Keep it current: add items as they come up, tick them off when done, and tell the user what changed.
 - Preserve Obsidian-only structure when editing vault pages: frontmatter, numbered section headings, `#canon` / `#session-N` tags, and `[[wikilinks]]`.
 
 ## Tone and style for public-facing content

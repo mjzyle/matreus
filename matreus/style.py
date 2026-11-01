@@ -30,6 +30,24 @@ def em_dashes(text: str) -> str:
     return re.sub(r"[ \t]*(?<!-)--(?!-)[ \t]*", "—", text)
 
 
+# Names typed in plain letters in the vault, and how they're spelled on the site.
+# Keep in sync with the S-003 table in the style guide.
+SPECIAL_SPELLINGS = {
+    "Selune": "Selûne",
+}
+
+
+@rule("S-003")
+def special_spellings(text: str) -> str:
+    """Restore special characters in known names: "Selune's temple" -> "Selûne's temple".
+
+    Matches whole words only, with the exact capitalization listed.
+    """
+    for plain, published in SPECIAL_SPELLINGS.items():
+        text = re.sub(rf"\b{re.escape(plain)}\b", published, text)
+    return text
+
+
 def apply_style(text: str) -> str:
     """Run every automated rule, in ID order."""
     for rule_id in sorted(RULES):

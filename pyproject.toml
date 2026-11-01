@@ -8,7 +8,9 @@ version = "0.1.0"
 description = "A Dungeons & Dragons companion toolkit for planning, running, and publishing campaigns."
 requires-python = ">=3.10"
 dependencies = [
+    "Jinja2>=3.1",
     "Pillow>=10",
+    "playwright>=1.40",
     "python-dotenv>=1.0",
     "PyYAML>=6.0",
 ]
@@ -20,10 +22,17 @@ dev = [
 
 [project.scripts]
 matreus-image = "matreus.images:main"
+matreus-item-card = "matreus.items:main"
+matreus-shop = "matreus.shops:main"
+matreus-handout = "matreus.handouts:main"
 matreus-sync-chapter = "matreus.chapters:main"
+matreus-sync-page = "matreus.pages:main"
 
 [tool.setuptools.packages.find]
 include = ["matreus*"]
+
+[tool.setuptools.package-data]
+matreus = ["templates/*", "themes/*.yaml", "assets/fonts/*", "assets/placeholders/*", "assets/glyphs/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

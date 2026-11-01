@@ -14,7 +14,7 @@ The vault is the source of truth; the site receives a transformed copy. The mech
 | --- | --- | --- |
 | **Sync** | Write the chapter page and images into the **local** site repo (`--write`). | No |
 | **Commit** | A local git commit in the site repo. | No |
-| **Publish** | `git push` to GitHub, from the branch GitHub Pages builds (`master`). | **Yes** |
+| **Publish** | `git push` to GitHub, from the branch GitHub Pages builds (`main`). | **Yes** |
 
 Say "sync" when asking to write, "commit" when asking to commit, and "publish" only for pushing. Each step needs its own approval; approval for one never implies the next.
 
@@ -73,7 +73,7 @@ The site repo is public. Show `git status` and the current branch for the site r
 
 ## 7. Publish (only on explicit request)
 
-Never push as part of the default flow. Offer to publish only after a commit, and push only on a clear yes to publishing specifically. Before pushing, check the branch: GitHub Pages builds from `master`, so pushing any other branch does **not** make the chapter live. Say so, and ask how the user wants to proceed (e.g. merge first) rather than guessing.
+Never push as part of the default flow. Offer to publish only after a commit, and push only on a clear yes to publishing specifically. Before pushing, check the branch: GitHub Pages builds from `main`, so pushing any other branch does **not** make the chapter live. Say so, and ask how the user wants to proceed (e.g. merge first) rather than guessing.
 
 ## Extending
 

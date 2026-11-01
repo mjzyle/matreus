@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -12,6 +12,40 @@ from dotenv import load_dotenv
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGNS_DIR = REPO_ROOT / "campaigns"
 DEFAULT_CAMPAIGN = "shadow-of-dragons"
+
+
+@dataclass
+class WikiCategory:
+    """A vault folder published as a site collection, e.g. Party/ -> docs/_party/."""
+    name: str
+    vault_dir: Path             # notes inside the vault
+    site_dir: Path              # collection folder inside the site repo
+    publish_details: list[str]  # infobox fields (`>Race: Elf`) that may be published
+    publish_sections: list[str] # `## ` sections that may be published
+    player_sections: list[str] = field(default_factory=list)  # sections written by players
+    player_label: str = ""            # label on the card those sections are shown on
+    landing_note: str | None = None   # vault note that becomes the category's landing page
+    landing_file: Path | None = None  # where that landing page goes in the site repo
+
+
+@dataclass
+class Mechanics:
+    """Vault folders for game-mechanics content: magic items, shops, and the item ledger."""
+    items_dir: Path    # one note per item
+    art_dir: Path      # item artwork, added by hand
+    cards_dir: Path    # rendered item cards
+    shops_dir: Path    # one note per shop
+    ledger_note: Path  # tracks offered / claimed / attuned items
+
+
+@dataclass
+class Rulebooks:
+    """Which edition of each core rulebook the campaign uses, as cited on cards (e.g. "PHB 2014")."""
+    dmg: str = "DMG"
+    phb: str = "PHB"
+    mm: str = "MM"
+    spell_pages: dict[str, int] = field(default_factory=dict)     # spell name -> PHB page
+    creature_pages: dict[str, int] = field(default_factory=dict)  # creature name -> MM page
 
 
 @dataclass
@@ -25,6 +59,10 @@ class CampaignConfig:
     images_dir: Path        # chapter images inside the site repo
     images_url: str         # URL path for images_dir, as used in front matter
     style_guide: Path       # the campaign's publishing style reference
+    wiki: dict[str, WikiCategory] = field(default_factory=dict)
+    mechanics: Mechanics | None = None
+    rulebooks: Rulebooks = field(default_factory=Rulebooks)
+    handouts_dir: Path | None = None   # player handouts, one note each
 
 
 def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
@@ -48,6 +86,53 @@ def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
         images_dir=site_repo / site_cfg["images_dir"],
         images_url=site_cfg["images_url"],
         style_guide=campaign_dir / "style-guide.md",
+        wiki={
+            name: WikiCategory(
+                name=name,
+                vault_dir=vault / category["vault_dir"],
+                site_dir=site_repo / category["site_dir"],
+                publish_details=list(category.get("publish_details") or []),
+                publish_sections=list(category.get("publish_sections") or []),
+                player_sections=list(category.get("player_sections") or []),
+                player_label=category.get("player_label") or "",
+                landing_note=category.get("landing_note"),
+                landing_file=site_repo / category["landing_file"] if category.get("landing_file") else None,
+            )
+            for name, category in (data.get("wiki") or {}).items()
+        },
+        mechanics=_mechanics(vault, data.get("mechanics")),
+        rulebooks=_rulebooks(campaign_dir, data.get("rulebooks")),
+        handouts_dir=vault / data["handouts"]["dir"] if data.get("handouts") else None,
+    )
+
+
+def _rulebooks(campaign_dir: Path, section: dict | None) -> Rulebooks:
+    if not section:
+        return Rulebooks()
+    def pages(key: str) -> dict[str, int]:
+        if not section.get(key):
+            return {}
+        data = yaml.safe_load((campaign_dir / section[key]).read_text(encoding="utf-8")) or {}
+        return {str(name): int(page) for name, page in data.items()}
+
+    return Rulebooks(
+        dmg=section.get("dmg", "DMG"),
+        phb=section.get("phb", "PHB"),
+        mm=section.get("mm", "MM"),
+        spell_pages=pages("spell_pages"),
+        creature_pages=pages("creature_pages"),
+    )
+
+
+def _mechanics(vault: Path, section: dict | None) -> Mechanics | None:
+    if not section:
+        return None
+    return Mechanics(
+        items_dir=vault / section["items_dir"],
+        art_dir=vault / section["art_dir"],
+        cards_dir=vault / section["cards_dir"],
+        shops_dir=vault / section["shops_dir"],
+        ledger_note=vault / section["ledger_note"],
     )
 
 

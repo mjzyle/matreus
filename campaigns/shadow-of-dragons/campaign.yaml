@@ -25,3 +25,49 @@ publishing:
     chapters_dir: docs/_chapters       # relative to the site repo
     images_dir: docs/assets/images     # chapter N's images go in ch<N>/
     images_url: /assets/images         # images_dir as a site URL path
+
+# Wiki pages: each category is a vault folder published as a Jekyll collection
+# (and a menu in the site's navigation bar). Only the listed infobox details and
+# `## ` sections are published. Everything else in a note (player names, DM
+# notes, rules reference) stays in the vault until it's added here.
+wiki:
+  party:
+    vault_dir: Party                   # relative to the vault
+    site_dir: docs/_party              # relative to the site repo; images go in images_dir/party/
+    publish_details: [Full name, Race, Class, Background, Home, Age, Alignment]
+    publish_sections: [Backstory, Skills]
+    # Sections the players wrote themselves. On the site they're shown on a
+    # parchment card under this label, so readers can tell whose words they are.
+    player_sections: [Backstory]
+    player_label: From the Player's Quill
+    # The category's landing page (/party/), linked from the Party menu. Its intro
+    # comes from this note; the layout adds a card for every party member.
+    landing_note: Five Iron Legends
+    landing_file: docs/party.md        # relative to the site repo
+
+# Game mechanics: magic items and shops. Private (item text comes from the DMG),
+# so everything lives in the vault and nothing here is published to the site.
+mechanics:
+  items_dir: Mechanics/Items           # one note per item; relative to the vault
+  art_dir: Mechanics/Items/art         # item artwork, downloaded by hand
+  cards_dir: Mechanics/Items/cards     # rendered cards (matreus-item-card --write)
+  shops_dir: Mechanics/Shops
+  ledger_note: Mechanics/Item Ledger.md
+
+# Rulebooks, as cited on item cards. This campaign mixes editions: the 2024
+# (5.5e) Dungeon Master's Guide, but the 2014 (5e) Player's Handbook and Monster
+# Manual. Item notes give their own DMG page (`page:`); spells mentioned on a
+# card are cited in the PHB below, with pages from spell_pages; creatures whose
+# stat blocks it names are cited in the MM, with pages from creature_pages.
+rulebooks:
+  dmg: DMG 2024
+  phb: PHB 2014
+  mm: MM 2014
+  spell_pages: spell-pages.yaml        # relative to this folder
+  creature_pages: creature-pages.yaml
+
+# Player handouts (poems, letters, maps with notes): one note per handout, rendered
+# next to it by matreus-handout. In Prep/ for now; the DM is still deciding where
+# handouts should live long-term.
+handouts:
+  dir: Prep                            # relative to the vault
