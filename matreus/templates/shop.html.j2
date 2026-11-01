@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ shop.name }}{% if dm %} (DM){% endif %}</title>
+<style>
+{% include "_theme.css.j2" %}
+
+  .sheet {
+    position: absolute;
+    inset: 44px 50px 38px 50px;
+    display: flex;
+    flex-direction: column;
+    font-size: {{ font_max }}px;
+    line-height: 1.3;
+  }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1em; }
+  h1 {
+    margin: 0;
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 2.7em;
+    line-height: 1.05;
+    color: var(--accent);
+  }
+  .subtitle { margin: 0.2em 0 0; font-style: italic; font-size: 1.15em; }
+  .badge {
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 0.85em;
+    letter-spacing: 0.08em;
+    color: var(--parchment);
+    background: var(--accent);
+    padding: 0.25em 0.7em;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  /* The tapered rule from a 5e stat block. */
+  .rule { height: 4px; margin: 0.6em 0 0.8em; background: var(--accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 1.8em;
+  }
+  .column { min-height: 0; overflow: hidden; }
+
+  h2 {
+    margin: 0 0 0.35em;
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 1.05em;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    border-bottom: 1.5px solid var(--accent);
+    padding-bottom: 0.15em;
+  }
+  section + section { margin-top: 0.9em; }
+  p { margin: 0 0 0.45em; }
+  ul { margin: 0 0 0.45em; padding-left: 1.1em; }
+  li { margin-bottom: 0.15em; }
+  .intro { font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 0.78em;
+    letter-spacing: 0.04em;
+    text-align: left;
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent);
+    padding: 0 0.4em 0.25em;
+  }
+  td {
+    vertical-align: top;
+    padding: 0.28em 0.4em;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  tr.group td { padding-top: 0.6em; font-family: "Cinzel", serif; font-weight: 700; font-size: 0.8em; color: var(--accent); border-bottom: none; }
+  td.item { font-weight: 600; }
+  td.qty, th.qty { text-align: center; white-space: nowrap; }
+  td.price, th.price, td.buys, th.buys { text-align: right; white-space: nowrap; }
+  td.rarity { font-style: italic; white-space: nowrap; }
+  td.price .actual { display: block; font-size: 0.8em; font-style: italic; color: var(--accent); }
+  tr.hidden td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .tag {
+    font-family: "Cinzel", serif;
+    font-size: 0.7em;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 0 0.3em;
+    margin-left: 0.3em;
+    white-space: nowrap;
+  }
+
+  .box {
+    border: 1.5px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 0.5em 0.7em;
+    border-radius: 3px;
+  }
+  .box p:last-child { margin-bottom: 0; }
+  .under-table { display: grid; grid-template-columns: 1fr 1.4fr; gap: 1.2em; align-items: start; margin-top: 1em; }
+  .under-table section + section { margin-top: 0; }
+  .limits { display: grid; grid-template-columns: auto 1fr; gap: 0.1em 0.8em; }
+  .limits dt { font-weight: 700; }
+  .limits dd { margin: 0; }
+</style>
+</head>
+<body>
+  <div class="frame corners-{{ theme.corners }}">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+  </div>
+
+  {%- macro blocks_html(blocks) -%}
+    {% for block in blocks %}
+      {% if block.kind == "list" %}<ul>{% for entry in block["items"] %}<li>{{ entry | safe }}</li>{% endfor %}</ul>
+      {% else %}<p>{{ block.html | safe }}</p>{% endif %}
+    {% endfor %}
+  {%- endmacro %}
+
+  <div class="sheet">
+    <header>
+      <div>
+        <h1>{{ shop.name }}</h1>
+        <p class="subtitle">{{ subtitle }}</p>
+      </div>
+      {% if dm %}<span class="badge">DM Sheet</span>{% endif %}
+    </header>
+    <div class="rule"></div>
+
+    <main>
+      <div class="column">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th><th class="qty">Qty</th><th class="price">Price</th><th>Rarity</th><th>Description</th>
+              {% if dm %}<th class="buys">Buys at</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for group in groups %}
+              {% if groups | length > 1 %}<tr class="group"><td colspan="{{ 6 if dm else 5 }}">{{ group.label }}</td></tr>{% endif %}
+              {% for row in group.rows %}
+              <tr class="{{ 'hidden' if row.hidden else '' }}">
+                <td class="item">{{ row.name }}{% if row.hidden %}<span class="tag">Hidden</span>{% endif %}</td>
+                <td class="qty">{{ row.qty if row.qty is not none else "" }}</td>
+                <td class="price">{{ row.price }}{% if dm and row.below_rule_price %}<span class="actual">actually {{ row.rule_price }}</span>{% endif %}</td>
+                <td class="rarity">{{ row.rarity }}</td>
+                <td>{{ row.description }}</td>
+                {% if dm %}<td class="buys">{{ row.buyback }}</td>{% endif %}
+              </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+
+        {# The DM sheet has more to say, so its selling box and daily limits sit under
+           the stock table, where there's usually room, instead of in the side column. #}
+        {% if dm %}
+        <div class="under-table">
+          {% if selling_line %}<section class="box"><p>{{ selling_line }}</p></section>{% endif %}
+          <section>
+            <h2>Daily Limits</h2>
+            <dl class="limits">
+              {% if shop.hard_sell %}<dt>Hard sell</dt><dd>{{ shop.hard_sell }}: above this, the keeper offers less or wants Persuasion</dd>{% endif %}
+              {% if shop.selling_cap %}<dt>Selling cap</dt><dd>{{ shop.selling_cap }}: the most paid out per day</dd>{% endif %}
+              {% if shop.tier %}<dt>Price tier</dt><dd>{{ shop.tier | capitalize }}{% if shop.shop_type %} ({{ shop.shop_type }}){% endif %}</dd>{% endif %}
+            </dl>
+          </section>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="column">
+        {% if shop.intro %}<section class="intro">{{ blocks_html(shop.intro) }}</section>{% endif %}
+
+        {% if shop.house_rules %}
+        <section>
+          <h2>House Rules</h2>
+          {{ blocks_html(shop.house_rules) }}
+        </section>
+        {% endif %}
+
+        {% if selling_line and not dm %}
+        <section class="box"><p>{{ selling_line }}</p></section>
+        {% endif %}
+
+        {% if dm %}
+          {% if shop.keeper_summary or shop.shopkeeper %}
+          <section>
+            <h2>{{ shop.keeper or "Shopkeeper" }}</h2>
+            {{ blocks_html(shop.keeper_summary) }}
+            {{ blocks_html(shop.shopkeeper) }}
+          </section>
+          {% endif %}
+
+          {% if shop.haggling %}
+          <section>
+            <h2>Haggling</h2>
+            {{ blocks_html(shop.haggling) }}
+          </section>
+          {% endif %}
+        {% endif %}
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Shrink the whole sheet's text until both columns fit, then report back to Python.
+    document.fonts.ready.then(() => {
+      const sheet = document.querySelector(".sheet");
+      const columns = [...document.querySelectorAll(".column")];
+      const overflowing = () => columns.some(column => column.scrollHeight > column.clientHeight + 1);
+      let size = {{ font_max }};
+      while (overflowing() && size > {{ font_min }}) {
+        size -= 0.5;
+        sheet.style.fontSize = size + "px";
+      }
+      window.renderReport = { font_px: size, overflow: overflowing() };
+    });
+  </script>
+</body>
+</html>
