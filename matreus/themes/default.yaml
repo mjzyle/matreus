@@ -1,0 +1,9 @@
+# Theme for item cards and (later) shop sheets.
+# Cards use the accent for the title, rules, frame, and placeholder symbol;
+# the frame and corners give each shop its own motif.
+label: Classic
+accent: "#7a200d"        # stat-block red
+ink: "#2b1d0e"           # body text
+parchment: "#f3e6c4"     # page color
+frame: double            # CSS border style: double | solid | dashed | ridge
+corners: diamond         # corner ornaments: diamond | circle | rivet | star | sun | none

@@ -1,0 +1,67 @@
+  /* Shared look for cards and shop sheets: fonts, theme colors, parchment, and
+     the frame with its corner ornaments. Frame sizes are in multiples of --u,
+     so a page can shrink the whole frame (cards use 1px, sheets less). */
+  @font-face { font-family: "Cinzel"; src: url("{{ fonts_url }}/Cinzel.ttf"); font-weight: 400 900; }
+  @font-face { font-family: "EB Garamond"; src: url("{{ fonts_url }}/EBGaramond.ttf"); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url("{{ fonts_url }}/EBGaramond-Italic.ttf"); font-weight: 400 800; font-style: italic; }
+
+  :root {
+    --accent: {{ theme.accent }};
+    --ink: {{ theme.ink }};
+    --parchment: {{ theme.parchment }};
+    --u: {{ frame_unit }}px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    width: {{ width }}px;
+    height: {{ height }}px;
+    overflow: hidden;
+  }
+
+  /* Parchment: base color, a soft vignette, and a faint paper grain. */
+  body {
+    position: relative;
+    color: var(--ink);
+    font-family: "EB Garamond", Georgia, serif;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.1  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      radial-gradient(ellipse at center, transparent 55%, rgba(90, 60, 20, 0.22) 100%),
+      var(--parchment);
+  }
+
+  /* Frame: an outer border in the theme's style, plus a thin inner line. */
+  .frame {
+    position: absolute;
+    inset: calc(34 * var(--u));
+    border: calc(7 * var(--u)) {{ theme.frame }} var(--accent);
+  }
+  .frame::before {
+    content: "";
+    position: absolute;
+    inset: calc(9 * var(--u));
+    border: calc(2 * var(--u)) solid var(--accent);
+    opacity: 0.55;
+  }
+
+  .corner {
+    position: absolute;
+    width: calc(34 * var(--u));
+    height: calc(34 * var(--u));
+    background: var(--accent);
+  }
+  .corner.tl { top: calc(17 * var(--u));    left: calc(17 * var(--u)); }
+  .corner.tr { top: calc(17 * var(--u));    right: calc(17 * var(--u)); }
+  .corner.bl { bottom: calc(17 * var(--u)); left: calc(17 * var(--u)); }
+  .corner.br { bottom: calc(17 * var(--u)); right: calc(17 * var(--u)); }
+  .corners-diamond .corner { transform: rotate(45deg); }
+  .corners-circle  .corner { border-radius: 50%; box-shadow: 0 0 0 calc(5 * var(--u)) var(--parchment), 0 0 0 calc(8 * var(--u)) var(--accent); }
+  .corners-rivet   .corner { width: calc(26 * var(--u)); height: calc(26 * var(--u)); margin: calc(4 * var(--u)); border-radius: 50%;
+                             background: radial-gradient(circle at 35% 35%, #c9ccd1, var(--accent) 70%); }
+  .corners-star    .corner { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+                             width: calc(46 * var(--u)); height: calc(46 * var(--u)); margin: calc(-6 * var(--u)); }
+  .corners-sun     .corner { clip-path: polygon(50% 0, 58% 30%, 85% 15%, 70% 42%, 100% 50%, 70% 58%, 85% 85%, 58% 70%, 50% 100%, 42% 70%, 15% 85%, 30% 58%, 0 50%, 30% 42%, 15% 15%, 42% 30%);
+                             width: calc(46 * var(--u)); height: calc(46 * var(--u)); margin: calc(-6 * var(--u)); }
+  .corners-none    .corner { display: none; }

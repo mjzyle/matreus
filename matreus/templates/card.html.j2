@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ item.name }}</title>
+<style>
+{% include "_theme.css.j2" %}
+
+  .content {
+    position: absolute;
+    inset: 92px 104px 86px 112px;
+    display: grid;
+    grid-template-columns: 1fr 620px;
+    gap: 72px;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: 80px;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    margin: 14px 0 0;
+    font-style: italic;
+    font-size: 38px;
+    line-height: 1.2;
+  }
+
+  /* The tapered rule from a 5e stat block. */
+  .rule {
+    height: 7px;
+    margin: 24px 0 28px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    font-size: {{ body_max }}px;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+  }
+  .body p  { margin: 0 0 0.55em; }
+  .body ul { margin: 0 0 0.55em; padding-left: 1.1em; }
+  .body li { margin-bottom: 0.2em; }
+  .body strong { font-weight: 700; }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 2px solid var(--accent);
+    font-size: 28px;
+    font-variant: small-caps;
+    letter-spacing: 0.03em;
+  }
+  .charges { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .charges .label { font-weight: 700; color: var(--accent); }
+  .pips { display: flex; gap: 8px; }
+  .pip { width: 24px; height: 24px; border: 2.5px solid var(--accent); border-radius: 50%; }
+  .recharge { font-style: italic; font-variant: normal; letter-spacing: 0; }
+  .source { margin-left: auto; opacity: 0.8; text-align: right; line-height: 1.25; }
+
+  .art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .art img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 18px rgba(60, 35, 10, 0.25));
+  }
+  /* Art without transparency (JPEG) usually sits on a white background. Multiplying
+     it onto the parchment makes the white disappear; a shadow would outline the box. */
+  .art img.opaque {
+    mix-blend-mode: multiply;
+    filter: none;
+  }
+
+  /* Placeholder: the item-type symbol on a soft ink wash, until real art is added. */
+  .placeholder {
+    width: 580px;
+    height: 580px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0%, color-mix(in srgb, var(--accent) 6%, transparent) 55%, transparent 72%);
+    color: var(--accent);
+  }
+  .placeholder svg {
+    width: 360px;
+    height: 360px;
+    opacity: 0.85;
+    filter: drop-shadow(0 6px 10px rgba(60, 35, 10, 0.2));
+  }
+</style>
+</head>
+<body>
+  <div class="frame corners-{{ theme.corners }}">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+  </div>
+
+  <main class="content">
+    <section class="text">
+      <h1 class="title">{{ item.name }}</h1>
+      {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+      <div class="rule"></div>
+
+      <div class="body">
+        {% for block in blocks %}
+          {% if block.kind == "list" %}
+            <ul>{% for entry in block["items"] %}<li>{{ entry | safe }}</li>{% endfor %}</ul>
+          {% else %}
+            <p>{{ block.html | safe }}</p>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      {% if item.charges or item.recharge or references %}
+      <div class="footer">
+        {% if item.charges or item.recharge %}
+        <div class="charges">
+          {% if item.charges %}
+            <span class="label">Charges</span>
+            {% if pips %}<span class="pips">{% for _ in range(pips) %}<span class="pip"></span>{% endfor %}</span>
+            {% else %}<span>{{ item.charges }}</span>{% endif %}
+          {% endif %}
+          {% if item.recharge %}<span class="recharge">Regains {{ item.recharge }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if references %}<div class="source">{% for reference in references %}<div>{{ reference }}</div>{% endfor %}</div>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="art">
+      {% if art_url %}
+        <img src="{{ art_url }}" alt=""{% if art_is_opaque %} class="opaque"{% endif %}>
+      {% else %}
+        <div class="placeholder">{{ placeholder_svg | safe }}</div>
+      {% endif %}
+    </section>
+  </main>
+
+  <script>
+    // Shrink the title (to two lines) and the rules text (to fit the column),
+    // then report back to Python. Runs after the fonts load so sizes are real.
+    document.fonts.ready.then(() => {
+      const title = document.querySelector(".title");
+      let titleSize = 80;
+      const maxTitleHeight = () => titleSize * 1.05 * 2 + 4;
+      while (title.scrollHeight > maxTitleHeight() && titleSize > 48) {
+        titleSize -= 2;
+        title.style.fontSize = titleSize + "px";
+      }
+
+      const body = document.querySelector(".body");
+      let size = {{ body_max }};
+      while (body.scrollHeight > body.clientHeight && size > {{ body_min }}) {
+        size -= 1;
+        body.style.fontSize = size + "px";
+      }
+      window.renderReport = {
+        body_font_px: size,
+        title_font_px: titleSize,
+        overflow: body.scrollHeight > body.clientHeight,
+      };
+    });
+  </script>
+</body>
+</html>
