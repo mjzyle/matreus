@@ -35,7 +35,7 @@ wiki:
     vault_dir: Party                   # relative to the vault
     site_dir: docs/_party              # relative to the site repo; images go in images_dir/party/
     publish_details: [Full name, Race, Class, Background, Home, Age, Alignment]
-    publish_sections: [Backstory, Skills]
+    publish_sections: [Backstory]
     # Sections the players wrote themselves. On the site they're shown on a
     # parchment card under this label, so readers can tell whose words they are.
     player_sections: [Backstory]

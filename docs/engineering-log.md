@@ -6,6 +6,14 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-11-01 — Keeping Skills private takes a config change, not a comment
+
+**Context.** The DM decided party Skills shouldn't be published, and started moving them below the "Vault only" line in each note. That line looks like a control, but it's only a comment to the sync tool, which strips comments and then checks each section against the allowlist. Skills was still on the list. It stayed off the site only because its entries were tagged `#placeholder`, so finishing the rewrites would have published it.
+
+**Decision.** Remove `Skills` from `publish_sections` in `campaign.yaml`. One line covers every party member, whichever side of the line their Skills section is on. No site page had a Skills section, so nothing needed to come down.
+
+---
+
 ## 2026-11-01 — The site now builds from `main`
 
 **Context.** GitHub Pages used to build the campaign site from `master`, and the docs and the `sync-chapter` skill said so. The DM has since switched it to `main`, which left the instructions pointing an agent at a stale branch: `master` was months behind, and "publish" would have meant the wrong thing.
