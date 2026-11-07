@@ -118,6 +118,26 @@ def test_embed_alt_text_option(tmp_path):
     assert (image.name, image.alt, image.caption) == ("pic.png", "A dragon over the hills", None)
 
 
+def test_nothing_below_the_do_not_sync_line_is_published(tmp_path):
+    note = tmp_path / "VI. Test.md"
+    note.write_text(
+        "*s*\n\n## 1. Story\n#2026-11-02\nYou met a bard.\n\n"
+        "%% Do not sync anything below this line — DM notes only %%\n\n"
+        "## DM Notes\n\n### Secret\n\nA twist the players haven't found.\n",
+        encoding="utf-8",
+    )
+    chapter = parse_vault_chapter(note)
+    assert [section.title for section in chapter.sections] == ["Story"]
+    assert chapter.sections[0].body == "You met a bard."
+    assert not chapter.warnings
+
+
+def test_dm_notes_without_the_marker_warn(tmp_path):
+    note = tmp_path / "VI. Test.md"
+    note.write_text("*s*\n\n## Story\nText.\n\n## DM Notes\nSecret.\n", encoding="utf-8")
+    assert any("DM Notes" in warning for warning in parse_vault_chapter(note).warnings)
+
+
 def test_plan_is_a_dry_run(campaign):
     page = campaign.chapters_dir / "05-the-blood-crusade.md"
     before = page.read_text(encoding="utf-8")

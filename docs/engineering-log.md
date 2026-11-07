@@ -6,6 +6,29 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-11-07 — The chapter sync ignored "Do not sync"
+
+**Context.** Chapter VI is the first chapter with DM notes kept inside the note: a `%% Do not sync anything below this line %%` marker, then a `## DM Notes` section. A dry run during the first post-session test showed the sync would have published all of it. The marker is an Obsidian comment, and the parser strips every comment before it reads sections, so the line meant to stop it was gone by the time it mattered. Nothing reached the site; the dry-run-first habit caught it.
+
+**Decision.** `parse_vault_chapter` now cuts the note at the marker before removing comments. As a second guard, a section called "DM Notes" that still makes it through produces a warning. The marker convention is now written down in the style guide.
+
+---
+
+## 2026-11-07 — A post-session workflow that drafts only what the DM doesn't write
+
+**Context.** After each session the DM writes up the story in the latest chapter, and then the rest of the wiki drifts: a new NPC has no page, a place's history is out of date, nobody has a summary of everything Matreus has done so far. The DM wrote down the workflow they wanted in the vault (`Post-Session Workflow.md`). The firm line in it: the DM writes the story and the pages' intros; AI may draft only the sections the templates mark as AI-generated (Campaign Notes), from what players can already see, labelled as AI-written on the site, and only after the DM approves.
+
+**Decisions.**
+
+- **A skill, not a tool.** `post-session` is instructions for an agent, not Python. The hard part is reading prose and judging what changed, which a script can't do well. The skill reads the DM's vault note first on every run and follows it where they differ, so the DM can change the workflow without touching this repo.
+- **Date tags mark what's new.** The vault isn't under version control, so there's nothing to diff against. The DM tags each section they add or revise with the session date (`#2026-11-02`) on its own line. The chapter sync already drops tag-only lines, so the tags never reach the site.
+- **The plan has three groups:** new pages, pages the DM should update (quoted evidence, no rewrite), and Campaign Notes drafts. Keeping the first two in the DM's hands is the point, not a limitation.
+- **The AI label is config.** `ai_sections` and `ai_note` in `campaign.yaml` tell `matreus-sync-page` to put a short callout above those sections. The section only publishes once it has text: an approved section that's still just its template comment is now held back as `(empty)`, so adding Campaign Notes to every party note didn't change a single site page.
+
+**Not done yet.** Campaign Notes are meant to link out to other wiki pages, but the sync tool still flattens `[[wikilinks]]` to plain text, and character and place pages aren't published at all. Both are in the backlog.
+
+---
+
 ## 2026-11-01 — Keeping Skills private takes a config change, not a comment
 
 **Context.** The DM decided party Skills shouldn't be published, and started moving them below the "Vault only" line in each note. That line looks like a control, but it's only a comment to the sync tool, which strips comments and then checks each section against the allowlist. Skills was still on the list. It stayed off the site only because its entries were tagged `#placeholder`, so finishing the rewrites would have published it.

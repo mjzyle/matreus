@@ -37,7 +37,7 @@ Read `campaigns/shadow-of-dragons/style-guide.md` first, starting with the edito
 - **Style guide Review rules**, e.g. V-001: narration in second person, naming player characters where relevant. Quote any passages that slip into third person ("the heroes…").
 - **Proofreading:** typos, missing or doubled words, wrong homophones (e.g. "guild" for "guilt"). Quote each with a suggested fix.
 - **Spoiler risk:** anything that reads like DM-only material (plans the players haven't discovered, stat blocks, notes to self). The site is public.
-- **Images:** a caption doubling as alt text (alt text should describe the picture; suggest adding one in the vault embed, `![[file.png|description|400]]`), missing images, and `orphaned_images` (files in the chapter's image folder that nothing references any more).
+- **Images:** missing images, `orphaned_images` (files in the chapter's image folder that nothing references any more), and captions that aren't citations (I-001). For alt text that's missing or doesn't match its picture, open the image, draft a description, and offer it for the vault embed, `![[file.png|description|400]]` (I-002).
 - **Warnings** from the report, e.g. `in-progress` notes, title/file name mismatches, inline tags.
 
 **Never edit the vault to fix these.** The vault is the user's writing space: list suggested fixes and let the user make them (or explicitly ask you to).

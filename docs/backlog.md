@@ -9,6 +9,8 @@ Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
 - [ ] **Publish character pages.** Needs a `characters` wiki category (with `publish_sections: []`) and a site collection, menu entry, and layout support. `find_vault_page` has to search subfolders (`Characters/Allies/`, `Deities/`, and so on), and NPC infobox lines have no labels (`>*Archsage Matreus`, some missing the closing `*`), so today they'd all be held back.
 - [ ] **Hold back template text.** The sync tool would publish the note template's "One paragraph synopsis" text and its default portrait alt text ("description", "Short description of the picture") as written.
 - [ ] **Character lookup.** A `/characters/` landing page with cards grouped by type and a small filter box. All cards still show without JavaScript.
+- [ ] **Publish place pages** the same way (`Places/Cities/`, `Villages/`, …), so their Campaign Notes can go live.
+- [ ] **Keep links in Campaign Notes.** The `post-session` skill writes them with `[[wikilinks]]` so a player can click through, but the sync tool flattens every wikilink to text. Turn a link into a site link when its target is published, and plain text otherwise.
 - [ ] **Link character names across the site.** Read the names from pages already in the site repo, so an unpublished character never gets a link. Link the first mention per section. Use explicit names rather than note aliases, since some aliases would give away who a character is.
 
 ## Handouts

@@ -35,11 +35,15 @@ wiki:
     vault_dir: Party                   # relative to the vault
     site_dir: docs/_party              # relative to the site repo; images go in images_dir/party/
     publish_details: [Full name, Race, Class, Background, Home, Age, Alignment]
-    publish_sections: [Backstory]
+    publish_sections: [Backstory, Campaign Notes]
     # Sections the players wrote themselves. On the site they're shown on a
     # parchment card under this label, so readers can tell whose words they are.
     player_sections: [Backstory]
     player_label: From the Player's Quill
+    # Sections drafted by AI from what's already public (post-session skill).
+    # On the site a short callout above the text says so.
+    ai_sections: [Campaign Notes]
+    ai_note: An AI-written summary, drawn from the story and wiki pages across this site.
     # The category's landing page (/party/), linked from the Party menu. Its intro
     # comes from this note; the layout adds a card for every party member.
     landing_note: Five Iron Legends

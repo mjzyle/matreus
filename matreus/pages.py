@@ -13,6 +13,8 @@ approved parts of a note are published:
 - **Intro:** any other text before the first heading.
 - **Sections:** `## ` sections whose heading is in `publish_sections`. Those also in
   `player_sections` (written by players) are wrapped in a card labelled `player_label`.
+  Those in `ai_sections` (drafted by AI, e.g. Campaign Notes) get the `ai_note`
+  callout above their text. An approved section with no text yet is left out.
 
 Everything else (other infobox fields, other sections) is left out and listed
 in the plan so a reviewer can see what was held back. So is any summary, intro,
@@ -187,6 +189,8 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
             page.held_back.append(f"section: {heading}")
         elif any(PLACEHOLDER.search(line) for line in body_lines):
             page.held_back.append(f"section: {heading} (still marked #placeholder)")
+        elif not "".join(body_lines).strip():
+            page.held_back.append(f"section: {heading} (empty)")
         else:
             page.sections.append((strip_wikilinks(heading), _clean_body(body_lines, heading, page.warnings)))
     return page
@@ -210,12 +214,21 @@ def _clean_body(lines: list[str], where: str, warnings: list[str]) -> str:
 # Planning and rendering
 # ---------------------------------------------------------------------------
 
-def render_section(heading: str, body: str, player_label: str | None = None) -> str:
+def render_section(
+    heading: str, body: str, player_label: str | None = None, ai_note: str | None = None,
+) -> str:
     """A `## ` section. A player-written section's text goes on a labelled card below its heading.
 
     The card is HTML with markdown="1", which tells kramdown (the site's
-    Markdown engine) to keep parsing the Markdown inside it.
+    Markdown engine) to keep parsing the Markdown inside it. An AI-drafted
+    section gets a short callout between its heading and its text.
     """
+    if ai_note:
+        return (
+            f"## {heading}\n\n"
+            f'<p class="ai-note">{html.escape(ai_note, quote=False)}</p>\n\n'
+            f"{body}"
+        )
     if player_label is None:
         return f"## {heading}\n\n{body}"
     return (
@@ -230,6 +243,7 @@ def render_section(heading: str, body: str, player_label: str | None = None) -> 
 def render_site_page(
     page: VaultPage, portrait: dict | None, existing_front: dict, extra_front: dict | None = None,
     player_sections: list[str] | None = None, player_label: str = "",
+    ai_sections: list[str] | None = None, ai_note: str = "",
 ) -> str:
     """Build the site markdown. Title, portrait, and details come from the vault; other front matter keys are kept."""
     front: dict = {"title": page.title, **(extra_front or {})}
@@ -248,9 +262,11 @@ def render_site_page(
     ).strip()
     parts = [page.intro] if page.intro else []
     player_written = {name.lower() for name in player_sections or []}
+    ai_written = {name.lower() for name in ai_sections or []}
     for heading, body in page.sections:
         label = player_label if heading.lower() in player_written else None
-        parts.append(render_section(heading, body, label))
+        note = ai_note if heading.lower() in ai_written else None
+        parts.append(render_section(heading, body, label, note))
     return f"---\n{front_text}\n---\n\n" + "\n\n".join(parts) + "\n"
 
 
@@ -311,6 +327,7 @@ def plan_page(config: CampaignConfig, category_name: str, name: str) -> PagePlan
 
     new_text = render_site_page(
         page, portrait, existing_front, extra_front, category.player_sections, category.player_label,
+        category.ai_sections, category.ai_note,
     )
     diff = "".join(difflib.unified_diff(
         old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),

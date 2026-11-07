@@ -42,6 +42,8 @@ HEADING_NUMBER = re.compile(r"^\d+\.\s+")
 TAG_LINE = re.compile(r"^\s*#[^\s#][^\s]*(\s+#[^\s#][^\s]*)*\s*$")
 INLINE_TAG = re.compile(r"(?<![\w&/#])#[A-Za-z][\w/-]*")
 COMMENT = re.compile(r"%%.*?%%", re.DOTALL)
+# `%% Do not sync anything below this line %%`: everything from the marker on is DM-only.
+DO_NOT_SYNC = re.compile(r"%%\s*do not sync\b.*", re.IGNORECASE | re.DOTALL)
 EMBED = re.compile(r"^!\[\[([^\]]+)\]\]\s*$")
 MARKDOWN_IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 ITALIC_LINE = re.compile(r"^(?:\*(?!\*)(.+?)\*|_(.+?)_)\s*$")
@@ -141,6 +143,8 @@ def strip_wikilinks(text: str) -> str:
 def parse_vault_chapter(path: Path) -> VaultChapter:
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     front, body = split_front_matter(text)
+    # Cut at the "Do not sync" marker before removing comments, since the marker is a comment itself.
+    body = DO_NOT_SYNC.sub("", body)
     body = COMMENT.sub("", body)
     lines = [line for line in body.split("\n") if not TAG_LINE.match(line)]
 
@@ -175,6 +179,8 @@ def parse_vault_chapter(path: Path) -> VaultChapter:
         chapter.warnings.append("No summary found: the note should start with an italic summary line.")
 
     for title, body_lines in section_lines:
+        if title.strip().lower() == "dm notes":
+            chapter.warnings.append("A 'DM Notes' section would be published: put '%% Do not sync anything below this line %%' above it.")
         chapter.sections.append(_parse_section(title, body_lines, chapter.warnings))
     if not chapter.sections:
         chapter.warnings.append("No sections found: use '## ' headings.")

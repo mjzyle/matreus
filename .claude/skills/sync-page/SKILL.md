@@ -17,7 +17,8 @@ Vault notes in these folders mix player-facing and DM-only material, so the tool
 - **Portrait:** the first image embed before any `## ` heading.
 - **Details:** infobox lines like `>Race: *Wood Elf*`, only for fields in `publish_details`.
 - **Intro:** any other text before the first `## ` heading. This is published, so check it.
-- **Sections:** `## ` sections listed in `publish_sections`. `### ` subheadings stay inside their section.
+- **Sections:** `## ` sections listed in `publish_sections`. `### ` subheadings stay inside their section. A section with no text yet (only `%%` comments) is held back as `(empty)`.
+- **AI-drafted sections:** those in `ai_sections` (Campaign Notes, written by the `post-session` skill) get the `ai_note` callout above their text. Only sync one the user has approved.
 
 A category's **landing note** (`landing_note` in `campaign.yaml`, e.g. `Five Iron Legends` for the party) follows the same rules but is written to `landing_file` and served at `/<category>/`. The report shows `is_landing: true`. Sync it like any other note.
 
@@ -39,7 +40,7 @@ Read `campaigns/shadow-of-dragons/style-guide.md` (starting with the editor-not-
 
 - **Spoiler and privacy risk, first:** DM-only facts, real player names, or notes to self in the intro or an approved section. The site is public.
 - **Style guide Review rules** and **proofreading**, quoted with suggested fixes.
-- **Portrait:** missing, or alt text that doesn't describe the picture (suggest `![[file.png|description|450]]` in the vault).
+- **Portrait:** missing, or alt text that doesn't describe the picture. Open the image, draft a description, and offer it for the vault embed, `![[file.png|description|450]]` (I-002).
 - **Held back:** list it briefly so the user knows what was left out, and whether anything looks like it was meant to be published.
 
 ## 3. Report, sync, verify, commit, publish

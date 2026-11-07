@@ -154,6 +154,25 @@ def test_player_written_sections_go_on_a_labelled_card(campaign):
     assert body.rstrip().endswith("She prayed to Selûne.\n\n</div>")
 
 
+def test_ai_sections_get_a_callout_and_empty_sections_are_held_back(campaign):
+    party = campaign.wiki["party"]
+    party.publish_sections.append("Campaign Notes")
+    party.ai_sections, party.ai_note = ["Campaign Notes"], "An AI-written summary."
+    note = campaign.vault / "Party" / "Celeana.md"
+    note.write_text(VAULT_NOTE + "\n## Campaign Notes\n\n%% Drafted by AI. %%\n", encoding="utf-8")
+    plan = plan_page(campaign, "party", "Celeana")
+    assert "section: Campaign Notes (empty)" in plan.held_back
+    assert "## Campaign Notes" not in plan.new_text
+
+    note.write_text(VAULT_NOTE + "\n## Campaign Notes\n\nShe met [[Matreus]] at Candlekeep.\n", encoding="utf-8")
+    body = split_front_matter(plan_page(campaign, "party", "Celeana").new_text)[1]
+    assert body.rstrip().endswith(
+        "## Campaign Notes\n\n"
+        '<p class="ai-note">An AI-written summary.</p>\n\n'
+        "She met Matreus at Candlekeep."
+    )
+
+
 def test_write_then_resync_is_a_no_op(campaign):
     plan = plan_page(campaign, "party", "Celeana")
     written = apply_page_plan(plan)

@@ -24,6 +24,8 @@ class WikiCategory:
     publish_sections: list[str] # `## ` sections that may be published
     player_sections: list[str] = field(default_factory=list)  # sections written by players
     player_label: str = ""            # label on the card those sections are shown on
+    ai_sections: list[str] = field(default_factory=list)  # sections drafted by AI (e.g. Campaign Notes)
+    ai_note: str = ""                 # callout shown above those sections
     landing_note: str | None = None   # vault note that becomes the category's landing page
     landing_file: Path | None = None  # where that landing page goes in the site repo
 
@@ -95,6 +97,8 @@ def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
                 publish_sections=list(category.get("publish_sections") or []),
                 player_sections=list(category.get("player_sections") or []),
                 player_label=category.get("player_label") or "",
+                ai_sections=list(category.get("ai_sections") or []),
+                ai_note=category.get("ai_note") or "",
                 landing_note=category.get("landing_note"),
                 landing_file=site_repo / category["landing_file"] if category.get("landing_file") else None,
             )
