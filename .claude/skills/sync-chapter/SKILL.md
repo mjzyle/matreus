@@ -26,9 +26,22 @@ Paths come from `campaigns/shadow-of-dragons/campaign.yaml` + `.env`; never hard
 PYTHONIOENCODING=utf-8 .venv/Scripts/matreus-sync-chapter <N> --json
 ```
 
-The JSON report has: `vault_file`, `site_file`, `is_new_page`, `changed`, `diff`, `images` (each with `action`: `convert` / `unchanged` / `missing`), `orphaned_images`, and `warnings`. If the command fails, report the error and stop.
+The JSON report has: `vault_file`, `site_file`, `is_new_page`, `changed`, `diff`, `images` (each with `action`: `convert` / `unchanged` / `missing`), `orphaned_images`, `warnings`, and `linked_pages`. If the command fails, report the error and stop.
 
-If `changed` is false and no image has action `convert`, tell the user the local site is already in sync and skip to step 6.
+`linked_pages` has one entry per `[[wikilink]]` in the chapter's public text, in order of first appearance. Each entry has a `status`:
+
+| Status | Meaning | On the site |
+| --- | --- | --- |
+| `publish` | A wiki note that passed its checks. Written with the chapter, at `/wiki/<name>/`. | Link |
+| `chapter` / `party` | A page the site has its own way of publishing. | Link if `url` is set (it's on the site), else plain text |
+| `blocked` | Failed a check: see `problems` (no Vault-only line, still `#placeholder`, nothing public). | Plain text |
+| `wip` | The note is tagged `#wip`: the DM isn't ready to show it. Checked first, so it applies to party pages too. | Plain text |
+| `excluded` | In a folder never published this way (e.g. regions). | Plain text |
+| `missing` | No note by that name. | Plain text |
+
+A `publish` entry also has its own `diff`, `images`, `warnings`, and `held_back`. A linked page publishes everything above its Vault-only line. Links between linked pages work the same way: real links only to pages that are on the site.
+
+If `changed` is false, no image has action `convert`, and no `publish` entry has changes or images to convert, tell the user the local site is already in sync and skip to step 6.
 
 ## 2. Review
 
@@ -39,6 +52,13 @@ Read `campaigns/shadow-of-dragons/style-guide.md` first, starting with the edito
 - **Spoiler risk:** anything that reads like DM-only material (plans the players haven't discovered, stat blocks, notes to self). The site is public.
 - **Images:** missing images, `orphaned_images` (files in the chapter's image folder that nothing references any more), and captions that aren't citations (I-001). For alt text that's missing or doesn't match its picture, open the image, draft a description, and offer it for the vault embed, `![[file.png|description|400]]` (I-002).
 - **Warnings** from the report, e.g. `in-progress` notes, title/file name mismatches, inline tags.
+- **Linked pages.** Is everything the chapter references up to date? For each `publish` page, read its rendered text (`new_text` isn't in the JSON; plan it in Python, or read the vault note above its Vault-only line) and check:
+  - spoilers (the site is public);
+  - the warnings, especially Campaign Notes with no bullet for this chapter, placeholder alt text, and unbalanced `*` in the infobox;
+  - an infobox, intro, or summary the chapter has made stale (e.g. a "Last seen" line). Quote the stale text and the chapter text, as the `post-session` skill does.
+
+  Also list each `blocked` page with its problem, so the DM sees what readers will get as plain text. **Don't review `wip` pages:** the DM has said they aren't ready. Just name them in one line so they aren't forgotten.
+- **Image rights.** A portrait caption that credits a publisher (e.g. "Copyright Wizards of the Coast") is fine in the vault but worth a question before it goes on the public site.
 
 **Never edit the vault to fix these.** The vault is the user's writing space: list suggested fixes and let the user make them (or explicitly ask you to).
 
@@ -48,6 +68,7 @@ Give the user a short summary:
 
 - What changes on the page: title, summary, sections added, removed, or renamed, and how much text changed. Don't paste the whole diff unless asked.
 - Images to convert (source → output).
+- Linked pages: a table (name, status, new or changed, findings). Pages to be published come first, then blocked, then the rest. Put `wip` pages in a single line under the table, not in it.
 - Review findings from step 2, most important first. If earlier suggestions still aren't fixed in the vault, say so.
 - Orphaned images, with a question about whether to delete them.
 
@@ -65,11 +86,11 @@ Delete orphaned images only if the user said yes to that specifically.
 
 ## 5. Verify
 
-If the local preview server is running (`http://localhost:4000/shadow-of-dragons/`), open the chapter page and check that every section renders, images load on alternating sides with their captions, and there's no stray Obsidian markup (`[[`, `![[`, `#tags`, `%%`). If it isn't running, offer to start it (see the site repo's `docker-compose.yml`).
+If the local preview server is running (`http://localhost:4000/shadow-of-dragons/`), open the chapter page and check that every section renders, images load on alternating sides with their captions, and there's no stray Obsidian markup (`[[`, `![[`, `#tags`, `%%`). Follow each link to a linked page and check it renders: portrait, taglines, intro, the AI callout on Campaign Notes. If it isn't running, offer to start it (see the site repo's `docker-compose.yml`).
 
 ## 6. Commit (ask first)
 
-The site repo is public. Show `git status` and the current branch for the site repo, and ask before committing. Commit only the chapter page and its images, with a message like `Sync chapter 5: The Blood Crusade`.
+The site repo is public. Show `git status` and the current branch for the site repo, and ask before committing. Commit only the chapter page, its images, and the linked pages and portraits it wrote (`docs/_wiki/`, `docs/assets/images/wiki/`), with a message like `Sync chapter 5: The Blood Crusade`.
 
 ## 7. Publish (only on explicit request)
 

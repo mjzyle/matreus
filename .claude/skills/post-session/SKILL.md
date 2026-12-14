@@ -37,7 +37,7 @@ Then sort them into the three groups below. Only consider what the **current cha
 
 People, places, and factions that matter to the story and have no note yet. For each, suggest:
 
-- a template from `zz_Templates/` (`Major NPC` for named NPCs who matter, `Character` for party members and minor characters, `City` / `Village` for settlements, `Deity` for gods) and a subfolder (e.g. `Characters/Allies`, `Places/Villages`);
+- a template from `zz_Templates/` (`Major NPC` for named NPCs who matter, `Character` for party members and minor characters, `City` / `Village` for settlements, `Point of Interest` for dungeons and other places with something to discover on a first visit, `Deity` for gods) and a subfolder (e.g. `Characters/Allies`, `Places/Villages`);
 - a one-line reason, quoting the chapter.
 
 Factions have no template: suggest a bare stub (title and an empty intro) for now. On approval, create notes from the template with its `%%` prompts in place and nothing else filled in, except an infobox line the chapter states outright (e.g. `First seen at`). The DM writes the rest.
@@ -54,6 +54,8 @@ Existing notes involved in the new material whose Campaign Notes should be updat
 - Link other wiki pages with `[[wikilinks]]` the first time they come up. Where a note's name is also used by an old draft in `zz_ToBeSorted/`, link by path so Obsidian can't pick the wrong one: `[[Characters/Allies/Matreus|Matreus]]`.
 - Follow the publishing style guide (`campaigns/shadow-of-dragons/style-guide.md`).
 - Keep the section's `%%` comment from the template above the text.
+
+For a Point of Interest, Campaign Notes cover only what the story says the party has found there. The dungeon's own notes (The Truth, Areas, Treasure, Mysteries and Clues) are DM-only and never a source, even after the party has been through it.
 
 Flag, rather than fix, any note whose Campaign Notes sits **below** its `Vault only` line, or whose current Campaign Notes includes something not in the allowed sources. (Older Major NPC notes keep their earlier hidden log as `## Notes` below the line. It's DM-only, so it's never a source.) Moving a section above the line makes it publishable, so the DM decides.
 
@@ -90,6 +92,7 @@ List, but don't run, what would bring the site up to date:
 
 - `sync-chapter <N>` for the chapter, if its new sections are ready to publish.
 - `sync-page <category> <name>` for each changed note whose folder is a `wiki:` category in `campaign.yaml` (today only `party`).
+- `matreus-sync-home` for the home page, once the DM has updated the status in the vault's `Home.md` (next session, status, level, current chapter). Remind them if it's out of date. The DM writes it; don't draft it.
 - Notes in folders with no `wiki:` category (Characters, Places, Factions for now) can't be published yet. Say so, so the DM knows the Campaign Notes are waiting in the vault.
 
 Each sync is its own skill run with its own review and approval.

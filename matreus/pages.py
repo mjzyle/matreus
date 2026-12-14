@@ -82,6 +82,7 @@ class VaultPage:
     held_back: list[str]        # what was left out, e.g. "detail: Player name"
     tags: list[str]
     warnings: list[str] = field(default_factory=list)
+    taglines: list[str] = field(default_factory=list)  # unlabelled infobox lines, if the category publishes them
 
 
 @dataclass
@@ -118,8 +119,14 @@ def clean_value(text: str) -> str:
     return match.group(2).strip() if match else text
 
 
-def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
+def parse_vault_page(path: Path, category: WikiCategory, keep_links: bool = False) -> VaultPage:
+    """Read a wiki note. With keep_links, [[wikilinks]] are left in the text for the caller to resolve."""
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    return parse_vault_text(text, path.stem, category, keep_links)
+
+
+def parse_vault_text(text: str, title: str, category: WikiCategory, keep_links: bool = False) -> VaultPage:
+    unlink = (lambda value: value) if keep_links else strip_wikilinks
     front, body = split_front_matter(text)
     # Comments are never published, but a "%% PLACEHOLDER ... %%" comment flags
     # draft text the tag can't mark, like a portrait's alt text.
@@ -128,7 +135,7 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
     lines = [line for line in body.split("\n") if not TAG_LINE.match(line)]
 
     page = VaultPage(
-        title=path.stem, summary="", portrait=None, details=[], intro="", sections=[],
+        title=title, summary="", portrait=None, details=[], intro="", sections=[],
         held_back=[], tags=list(front.get("tags") or []),
     )
     for comment in flagged_comments:
@@ -152,7 +159,7 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
     first = next((i for i, line in enumerate(preamble) if line.strip()), None)
     summary = SUMMARY_LINE.match(preamble[first].strip()) if first is not None else None
     if summary:
-        text = strip_wikilinks((summary.group(1) or summary.group(2)) + summary.group(3))
+        text = unlink((summary.group(1) or summary.group(2)) + summary.group(3))
         if PLACEHOLDER.search(text):
             page.held_back.append("summary (still marked #placeholder)")
         else:
@@ -162,11 +169,22 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
         preamble = preamble[first + 1:]
 
     intro_lines = []
+    previous = ""
     for line in preamble:
         detail = DETAIL_LINE.match(line)
+        follows_portrait = page.portrait is not None and (EMBED.match(previous) or MARKDOWN_IMAGE.match(previous))
+        previous = line
         if (EMBED.match(line) or MARKDOWN_IMAGE.match(line)) and page.portrait is None:
             image = parse_image(line)
             page.portrait = {"name": image.name, "alt": image.alt}
+        elif follows_portrait and line.strip() and not line.startswith(">"):
+            # A line directly under the portrait (no blank line between) is its caption, e.g. an art credit.
+            # An all-italic caption is unwrapped, as in chapters; inline italics (a book title) stay.
+            caption = strip_wikilinks(line.strip())
+            wrapped = WRAPPING_EMPHASIS.match(caption)
+            page.portrait["caption"] = wrapped.group(2).strip() if wrapped else caption
+        elif category.publish_taglines and line.startswith(">"):
+            _add_tagline(page, line[1:].strip())
         elif detail:
             label, value = detail.group(1).strip(), clean_value(detail.group(2))
             if PLACEHOLDER.search(value):
@@ -182,7 +200,7 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
     if any(PLACEHOLDER.search(line) for line in intro_lines):
         page.held_back.append("intro (still marked #placeholder)")
     else:
-        page.intro = _clean_body(intro_lines, "intro", page.warnings)
+        page.intro = _clean_body(intro_lines, "intro", page.warnings, unlink)
 
     for heading, body_lines in sections:
         if heading.lower() not in allowed_sections:
@@ -192,18 +210,31 @@ def parse_vault_page(path: Path, category: WikiCategory) -> VaultPage:
         elif not "".join(body_lines).strip():
             page.held_back.append(f"section: {heading} (empty)")
         else:
-            page.sections.append((strip_wikilinks(heading), _clean_body(body_lines, heading, page.warnings)))
+            page.sections.append((strip_wikilinks(heading), _clean_body(body_lines, heading, page.warnings, unlink)))
     return page
 
 
-def _clean_body(lines: list[str], where: str, warnings: list[str]) -> str:
+def _add_tagline(page: VaultPage, raw: str) -> None:
+    """`*Lady of [[Ashenford]]*` -> "Lady of Ashenford". Taglines are plain text, so emphasis is dropped."""
+    if PLACEHOLDER.search(raw):
+        page.held_back.append(f"tagline (still marked #placeholder): {raw[:40]}")
+        return
+    if raw.count("*") % 2:
+        page.warnings.append(f"Unbalanced * in infobox line: >{raw}")
+    text = strip_wikilinks(raw).replace("*", "").replace("_", " ").strip()
+    text = re.sub(r"\s+", " ", text)
+    if text:
+        page.taglines.append(text)
+
+
+def _clean_body(lines: list[str], where: str, warnings: list[str], unlink=strip_wikilinks) -> str:
     kept = []
     for line in lines:
         if EMBED.match(line) or MARKDOWN_IMAGE.match(line):
             warnings.append(f"'{where}': image skipped (only the portrait is published): {line.strip()}")
             continue
         kept.append(line)
-    body = strip_wikilinks("\n".join(kept).strip())
+    body = unlink("\n".join(kept).strip())
     body = re.sub(r"\n{3,}", "\n\n", body)
     for tag in sorted(set(INLINE_TAG.findall(body))):
         warnings.append(f"'{where}': inline tag {tag} will be published as text.")
@@ -253,8 +284,10 @@ def render_site_page(
         front["portrait"] = portrait
     if page.details:
         front["details"] = page.details
+    if page.taglines:
+        front["taglines"] = page.taglines
     for key, value in existing_front.items():
-        if key not in front and key not in ("summary", "portrait", "details"):
+        if key not in front and key not in ("summary", "portrait", "details", "taglines"):
             front[key] = value
 
     front_text = yaml.dump(
@@ -306,6 +339,8 @@ def plan_page(config: CampaignConfig, category_name: str, name: str) -> PagePlan
             images.append(ImagePlan("portrait", str(source), str(output), url, "unchanged" if fresh else "convert"))
             alt = apply_style(page.portrait["alt"]) if page.portrait["alt"] else f"Portrait of {page.title}"
             portrait = {"src": url, "alt": alt}
+            if page.portrait.get("caption"):
+                portrait["caption"] = apply_style(page.portrait["caption"])
 
     # The landing note becomes a regular Jekyll page at /<category>/; every
     # other note becomes a page in the category's collection.

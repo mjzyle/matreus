@@ -6,6 +6,51 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-11-07 — Pages you can only reach from the story
+
+**Context.** Chapters in the vault link the first mention of every character and place: `[[Matreus]]`, `[[Helmmar]]`. On the site, all of those flattened to plain text, because none of those pages were published. The first plan was a full Characters and Places section with menus and landing pages. It stalled on how much had to be decided at once: which notes were ready, how to group about thirty NPCs, and what to do with regions and dungeon notes. So the scope came down to one question: what does a reader need when they click a name in Chapter VI?
+
+**Decision.** The chapter sync now publishes the pages a chapter links to, and only those. They live in one hidden collection (`/wiki/<name>/`) with no menu or landing page: following a link from the story is the only way to reach them. Each `[[link]]` is sorted:
+
+- a chapter or party page already on the site;
+- a note that passes its checks, published with the chapter;
+- or plain text, with the reason listed in the dry run: blocked, marked work-in-progress by the DM, an excluded folder, or no such note.
+
+A link is never a dead end. Links inside a linked page follow the same rule, so Matreus's Campaign Notes link to Helmmar only if Helmmar is published too. The checks are what make "sync the chapter" double as "is everything this chapter touches up to date?". The main ones flag:
+
+- Campaign Notes with no bullet for the chapter being synced;
+- leftover template text and placeholder portrait descriptions;
+- unbalanced `*` in the infobox.
+
+**The Vault-only line is now required.** Party pages publish an allowlist of sections. Linked pages instead publish everything above the note's Vault-only line, which every current template already has. That's simpler, but it makes the line load-bearing. A note without it is blocked, not published whole. The first Chapter VI dry run showed why: dungeon notes from older sessions have no such line, and open with an italic read-aloud line that would otherwise have become the page summary.
+
+**Holding pages back is a tag.** Some pages exist but aren't ready for players (a region, or a city whose page isn't written). The DM keeps the `[[links]]` in the vault so the post-session workflow still flags them. The first version listed those notes under `linked_pages: hold:` in `campaign.yaml`. That lasted one dry run. It put a content decision in the toolkit repo, and the DM had to remember a second place to look. Now the DM tags the note `#wip` in the vault. The sync checks the tag before anything else, so it also keeps an already-published party page from being linked. Each sync names these notes in one line, without reviewing them.
+
+**Smaller pieces.** NPC and place infoboxes are unlabelled italic lines (`>*Lady of Ashenford*`), so they publish as an ordered list of taglines rather than a label/value table. A line directly under a portrait is its caption, usually an art credit, matching how chapter images already work. Chapters are matched to site files by number, as in the home-page sync.
+
+---
+
+## 2026-11-07 — The home page moves into the vault
+
+**Context.** The site's home page is a welcome plus a small status table: next session, where the story stands, the party's level, and the current chapter. It changes after every session, but it was the one page still edited by hand in the site repo. It had fallen behind: it still pointed at Chapter V and an October session.
+
+**Decision.** A vault note, `Home.md`, is now the source, and `matreus-sync-home` publishes it (`home:` in `campaign.yaml`). It follows the vault's existing conventions instead of new ones:
+
+- Infobox-style lines (`>Next session: *Saturday*`) become the status table.
+- `%%` comments and everything below the `Vault only` line stay out.
+- `#placeholder` holds a line back.
+- It uses the same dry-run, `--write`, and `--json` pattern as the other sync tools.
+
+The page's front matter (layout, title, permalink) stays as it is on the site, since that's site plumbing rather than content.
+
+**Chapter links.** The only link that matters on the home page is the current chapter. So `[[V. The Blood Crusade]]` becomes a real link, matched by chapter number rather than title, because a site file keeps its first name even if the chapter is renamed in the vault. A chapter that isn't on the site yet is published as plain text, with a warning, instead of as a broken link. Other wikilinks are still flattened, as everywhere else on the site.
+
+**The footer rides along.** The site footer needed the Wizards of the Coast Fan Content Policy notice. That text is also something the DM may want to change, so it lives in `Home.md` too, as a `## Site Footer` section. The home sync leaves it out of the home page and writes it to a Jekyll data file (`_data/footer.yml`), which the footer include renders on every page. A section below the Vault-only line isn't published, as everywhere else. The dry run says so rather than quietly publishing it.
+
+**Why its own module.** The wiki page sync almost fits. But a home page has no portrait, no approved-section list, and no collection, and bending `pages.py` to cover it would have made both harder to read. `home.py` reuses that module's parsing pieces and stays short.
+
+---
+
 ## 2026-11-07 — The chapter sync ignored "Do not sync"
 
 **Context.** Chapter VI is the first chapter with DM notes kept inside the note: a `%% Do not sync anything below this line %%` marker, then a `## DM Notes` section. A dry run during the first post-session test showed the sync would have published all of it. The marker is an Obsidian comment, and the parser strips every comment before it reads sections, so the line meant to stop it was gone by the time it mattered. Nothing reached the site; the dry-run-first habit caught it.

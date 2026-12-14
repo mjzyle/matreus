@@ -28,6 +28,21 @@ class WikiCategory:
     ai_note: str = ""                 # callout shown above those sections
     landing_note: str | None = None   # vault note that becomes the category's landing page
     landing_file: Path | None = None  # where that landing page goes in the site repo
+    publish_taglines: bool = False    # publish unlabelled infobox lines (`>*Lady of Ashenford*`)
+
+
+@dataclass
+class LinkedPages:
+    """Wiki notes published only because a chapter links to them, e.g. an NPC or a city.
+
+    They have no menu or landing page: a reader reaches them by following a link
+    in the story. Everything above a note's Vault-only line is published.
+    """
+    site_dir: Path              # collection folder inside the site repo
+    url: str                    # URL path the collection is served at, e.g. /wiki
+    exclude_dirs: list[str] = field(default_factory=list)  # vault folders never published this way
+    ai_sections: list[str] = field(default_factory=list)
+    ai_note: str = ""
 
 
 @dataclass
@@ -65,6 +80,10 @@ class CampaignConfig:
     mechanics: Mechanics | None = None
     rulebooks: Rulebooks = field(default_factory=Rulebooks)
     handouts_dir: Path | None = None   # player handouts, one note each
+    home_note: Path | None = None      # vault note that becomes the site's home page
+    home_file: Path | None = None      # the home page inside the site repo
+    home_footer_file: Path | None = None  # data file for the site footer, from the home note's Site Footer section
+    linked_pages: LinkedPages | None = None
 
 
 def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
@@ -107,6 +126,24 @@ def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
         mechanics=_mechanics(vault, data.get("mechanics")),
         rulebooks=_rulebooks(campaign_dir, data.get("rulebooks")),
         handouts_dir=vault / data["handouts"]["dir"] if data.get("handouts") else None,
+        home_note=vault / data["home"]["note"] if data.get("home") else None,
+        home_file=site_repo / data["home"]["site_file"] if data.get("home") else None,
+        home_footer_file=(
+            site_repo / data["home"]["footer_file"] if (data.get("home") or {}).get("footer_file") else None
+        ),
+        linked_pages=_linked_pages(site_repo, data.get("linked_pages")),
+    )
+
+
+def _linked_pages(site_repo: Path, section: dict | None) -> LinkedPages | None:
+    if not section:
+        return None
+    return LinkedPages(
+        site_dir=site_repo / section["site_dir"],
+        url=section["url"].rstrip("/"),
+        exclude_dirs=list(section.get("exclude_dirs") or []),
+        ai_sections=list(section.get("ai_sections") or []),
+        ai_note=section.get("ai_note") or "",
     )
 
 

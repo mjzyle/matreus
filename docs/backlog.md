@@ -6,6 +6,7 @@ Open work on the Matreus toolkit itself. Campaign-content items (writing, fixes,
 
 Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
 
+- [x] **Linked pages (first step, 2026-11-07).** The chapter sync now publishes the characters, places, and history notes a chapter links to, at `/wiki/<name>/`, with no menus. It checks each one first, and links between published pages are real links. That covers subfolders, unlabelled infobox lines, placeholder alt text, and links in Campaign Notes for pages reached from the story. The items below are the fuller version: menus, landing pages, and pages not linked from any chapter.
 - [ ] **Publish character pages.** Needs a `characters` wiki category (with `publish_sections: []`) and a site collection, menu entry, and layout support. `find_vault_page` has to search subfolders (`Characters/Allies/`, `Deities/`, and so on), and NPC infobox lines have no labels (`>*Archsage Matreus`, some missing the closing `*`), so today they'd all be held back.
 - [ ] **Hold back template text.** The sync tool would publish the note template's "One paragraph synopsis" text and its default portrait alt text ("description", "Short description of the picture") as written.
 - [ ] **Character lookup.** A `/characters/` landing page with cards grouped by type and a small filter box. All cards still show without JavaScript.

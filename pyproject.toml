@@ -27,6 +27,7 @@ matreus-shop = "matreus.shops:main"
 matreus-handout = "matreus.handouts:main"
 matreus-sync-chapter = "matreus.chapters:main"
 matreus-sync-page = "matreus.pages:main"
+matreus-sync-home = "matreus.home:main"
 
 [tool.setuptools.packages.find]
 include = ["matreus*"]

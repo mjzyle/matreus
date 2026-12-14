@@ -44,6 +44,8 @@ INLINE_TAG = re.compile(r"(?<![\w&/#])#[A-Za-z][\w/-]*")
 COMMENT = re.compile(r"%%.*?%%", re.DOTALL)
 # `%% Do not sync anything below this line %%`: everything from the marker on is DM-only.
 DO_NOT_SYNC = re.compile(r"%%\s*do not sync\b.*", re.IGNORECASE | re.DOTALL)
+# `%% --- Vault only: nothing below this line is published. --- %%` in wiki notes and templates.
+VAULT_ONLY = re.compile(r"%%[\s-]*Vault only\b.*", re.IGNORECASE | re.DOTALL)
 EMBED = re.compile(r"^!\[\[([^\]]+)\]\]\s*$")
 MARKDOWN_IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 ITALIC_LINE = re.compile(r"^(?:\*(?!\*)(.+?)\*|_(.+?)_)\s*$")
@@ -103,6 +105,7 @@ class ChapterPlan:
     images: list[ImagePlan]
     orphaned_images: list[str]  # files in the chapter's image folder nothing references
     warnings: list[str]
+    linked_pages: list = field(default_factory=list)  # LinkedPagePlan for each [[link]] (matreus.linked)
 
 
 # ---------------------------------------------------------------------------
@@ -140,7 +143,9 @@ def strip_wikilinks(text: str) -> str:
     return WIKILINK.sub(replace, text)
 
 
-def parse_vault_chapter(path: Path) -> VaultChapter:
+def parse_vault_chapter(path: Path, keep_links: bool = False) -> VaultChapter:
+    """Read a chapter note. With keep_links, [[wikilinks]] stay in the summary and text for the caller to resolve."""
+    unlink = (lambda value: value) if keep_links else strip_wikilinks
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     front, body = split_front_matter(text)
     # Cut at the "Do not sync" marker before removing comments, since the marker is a comment itself.
@@ -174,20 +179,20 @@ def parse_vault_chapter(path: Path) -> VaultChapter:
 
     summary = "\n".join(preamble).strip()
     italic = ITALIC_LINE.match(summary)
-    chapter.summary = strip_wikilinks((italic.group(1) or italic.group(2)) if italic else summary)
+    chapter.summary = unlink((italic.group(1) or italic.group(2)) if italic else summary)
     if not summary:
         chapter.warnings.append("No summary found: the note should start with an italic summary line.")
 
     for title, body_lines in section_lines:
         if title.strip().lower() == "dm notes":
             chapter.warnings.append("A 'DM Notes' section would be published: put '%% Do not sync anything below this line %%' above it.")
-        chapter.sections.append(_parse_section(title, body_lines, chapter.warnings))
+        chapter.sections.append(_parse_section(title, body_lines, chapter.warnings, unlink))
     if not chapter.sections:
         chapter.warnings.append("No sections found: use '## ' headings.")
     return chapter
 
 
-def _parse_section(title: str, lines: list[str], warnings: list[str]) -> Section:
+def _parse_section(title: str, lines: list[str], warnings: list[str], unlink=strip_wikilinks) -> Section:
     while lines and not lines[0].strip():
         lines = lines[1:]
 
@@ -207,7 +212,7 @@ def _parse_section(title: str, lines: list[str], warnings: list[str]) -> Section
             continue
         kept.append(line)
 
-    body = strip_wikilinks("\n".join(kept).strip())
+    body = unlink("\n".join(kept).strip())
     body = re.sub(r"\n{3,}", "\n\n", body)
     if body in ("", "...", "…"):
         body = PLACEHOLDER
@@ -260,8 +265,14 @@ class IndentedDumper(yaml.SafeDumper):
         return super().increase_indent(flow, False)
 
 
-def render_site_chapter(chapter: VaultChapter, art: list[dict], existing_front: dict) -> str:
-    """Build the site markdown. Title, summary, and art come from the vault; other front matter keys are kept."""
+def render_site_chapter(
+    chapter: VaultChapter, art: list[dict], existing_front: dict, linked_summary: str | None = None,
+) -> str:
+    """Build the site markdown. Title, summary, and art come from the vault; other front matter keys are kept.
+
+    The front matter summary is plain text (it's shown on cards); `linked_summary`,
+    if given, is the same summary with links, shown at the top of the page.
+    """
     front = {"title": chapter.title, "chapter": chapter.number, "summary": chapter.summary}
     while art and not art[-1]:
         art = art[:-1]
@@ -274,15 +285,18 @@ def render_site_chapter(chapter: VaultChapter, art: list[dict], existing_front: 
     front_text = yaml.dump(
         front, Dumper=IndentedDumper, sort_keys=False, allow_unicode=True, width=1000,
     ).strip()
-    parts = [f"*{chapter.summary}*"]
+    parts = [f"*{linked_summary or chapter.summary}*"]
     parts += [f"## {section.title}\n\n{section.body}" for section in chapter.sections]
     return f"---\n{front_text}\n---\n\n" + "\n\n".join(parts) + "\n"
 
 
 def plan_chapter(config: CampaignConfig, number: int) -> ChapterPlan:
     """Work out everything a sync would change, without writing anything."""
+    from matreus.linked import link_urls, plan_linked_pages   # imported here: it builds on this module
+    from matreus.links import link_wikilinks, wikilink_names
+
     vault_file = find_vault_chapter(config.story_dir, number)
-    chapter = parse_vault_chapter(vault_file)
+    chapter = parse_vault_chapter(vault_file, keep_links=True)
     warnings = list(chapter.warnings)
     if "in-progress" in chapter.tags:
         warnings.append("The vault note is tagged in-progress.")
@@ -296,6 +310,17 @@ def plan_chapter(config: CampaignConfig, number: int) -> ChapterPlan:
         if section.image:
             section.image.caption = apply_style(section.image.caption) if section.image.caption else None
             section.image.alt = apply_style(section.image.alt) if section.image.alt else None
+
+    # Each [[link]] becomes a real link if its page is on the site (or passes its
+    # checks and is published with this chapter), and plain text otherwise.
+    texts = [chapter.summary] + [section.body for section in chapter.sections]
+    numeral = ROMAN_TITLE.match(vault_file.stem).group(1)
+    linked_pages = plan_linked_pages(config, wikilink_names("\n".join(texts)), numeral)
+    urls = link_urls(linked_pages)
+    linked_summary = link_wikilinks(chapter.summary, urls)
+    chapter.summary = strip_wikilinks(chapter.summary)
+    for section in chapter.sections:
+        section.body = link_wikilinks(section.body, urls)
 
     image_dir = config.images_dir / f"ch{number}"
     images, art, referenced = [], [], set()
@@ -330,7 +355,7 @@ def plan_chapter(config: CampaignConfig, number: int) -> ChapterPlan:
         if slugify(chapter.title) != site_file.stem[3:]:
             warnings.append(f"Title differs from the site file name; keeping {site_file.name} so the page URL doesn't change.")
 
-    new_text = render_site_chapter(chapter, art, existing_front)
+    new_text = render_site_chapter(chapter, art, existing_front, linked_summary)
     diff = "".join(difflib.unified_diff(
         old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),
         fromfile=f"site/{site_file.name}", tofile=f"vault/{vault_file.name}",
@@ -343,21 +368,31 @@ def plan_chapter(config: CampaignConfig, number: int) -> ChapterPlan:
     return ChapterPlan(
         number=number, title=chapter.title, vault_file=str(vault_file), site_file=str(site_file),
         is_new_page=is_new, changed=old_text != new_text, diff=diff, new_text=new_text,
-        images=images, orphaned_images=orphans, warnings=warnings,
+        images=images, orphaned_images=orphans, warnings=warnings, linked_pages=linked_pages,
     )
 
 
 def apply_plan(plan: ChapterPlan) -> list[str]:
-    """Convert planned images and write the chapter page. Returns the files written."""
+    """Convert planned images, write the chapter page, and write each linked page that passed its checks.
+
+    Returns the files written. Blocked, held, and other linked pages are never written.
+    """
     written = []
-    for image in plan.images:
-        if image.action == "convert":
-            output = Path(image.output)
-            optimize_image(image.source, output.parent, overwrite=True)
-            written.append(image.output)
-    if plan.changed:
-        Path(plan.site_file).write_text(plan.new_text, encoding="utf-8", newline="\n")
-        written.append(plan.site_file)
+    pages = [(plan.images, plan.changed, plan.site_file, plan.new_text)]
+    pages += [
+        (linked.images, linked.changed, linked.site_file, linked.new_text)
+        for linked in plan.linked_pages if linked.status == "publish"
+    ]
+    for images, changed, site_file, new_text in pages:
+        for image in images:
+            if image.action == "convert":
+                output = Path(image.output)
+                optimize_image(image.source, output.parent, overwrite=True)
+                written.append(image.output)
+        if changed:
+            Path(site_file).parent.mkdir(parents=True, exist_ok=True)
+            Path(site_file).write_text(new_text, encoding="utf-8", newline="\n")
+            written.append(site_file)
     return written
 
 
@@ -386,6 +421,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         report = asdict(plan)
         report.pop("new_text")
+        for linked in report["linked_pages"]:
+            linked.pop("new_text")
         report["written"] = written
         print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
@@ -400,6 +437,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  orphaned image (not referenced; not deleted): {orphan}")
     for warning in plan.warnings:
         print(f"  warning: {warning}")
+    if plan.linked_pages:
+        print("  linked pages:")
+    for linked in plan.linked_pages:
+        where = linked.url or "plain text"
+        extra = " (new page)" if linked.is_new_page else (" (changes)" if linked.changed else "")
+        print(f"    [{linked.status}] {linked.name} -> {where}{extra}")
+        for problem in linked.problems:
+            print(f"        blocked: {problem}")
+        for warning in linked.warnings:
+            print(f"        warning: {warning}")
     if args.write:
         print("Wrote:" if written else "Nothing to write.")
         for path in written:

@@ -49,6 +49,28 @@ wiki:
     landing_note: Five Iron Legends
     landing_file: docs/party.md        # relative to the site repo
 
+# Linked pages: wiki notes (characters, places, history) published only because a
+# chapter links to them. They have no menu or landing page; readers reach them by
+# following a link in the story. The chapter sync checks and publishes them.
+# Everything above a note's Vault-only line is published, and a note without that
+# line is never published. A note tagged #wip isn't ready for players: links to
+# it stay plain text, and every chapter sync lists it.
+linked_pages:
+  site_dir: docs/_wiki                 # relative to the site repo; images go in images_dir/wiki/
+  url: /wiki
+  # Vault folders never published this way (their links stay plain text).
+  exclude_dirs: [Places/Regions, Mechanics, Prep]
+  ai_sections: [Campaign Notes]
+  ai_note: An AI-written summary, drawn from the story and wiki pages across this site.
+
+# The site's home page (/): a welcome and the campaign's current status, written
+# in a vault note so it can be updated after each session like everything else.
+home:
+  note: Home.md                        # relative to the vault
+  site_file: docs/index.markdown       # relative to the site repo
+  # The note's "## Site Footer" section goes in the footer of every page.
+  footer_file: docs/_data/footer.yml   # relative to the site repo; read by _includes/footer.html
+
 # Game mechanics: magic items and shops. Private (item text comes from the DMG),
 # so everything lives in the vault and nothing here is published to the site.
 mechanics:
