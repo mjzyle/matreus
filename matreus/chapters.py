@@ -31,6 +31,11 @@ import yaml
 from matreus.config import CampaignConfig, load_campaign
 from matreus.images import optimize_image, web_filename
 from matreus.style import apply_style
+# The visibility markers live in one shared module; they're imported here so
+# the other sync modules can keep importing them from chapters.
+from matreus.visibility import (  # noqa: F401
+    COMMENT, DO_NOT_SYNC, HEADING_NUMBER, INLINE_TAG, TAG_LINE, VAULT_ONLY, cut_chapter,
+)
 
 PLACEHOLDER = "*Coming soon...*"
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
@@ -38,14 +43,6 @@ VAULT_SKIP_DIRS = {".obsidian", ".trash"}
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
 HEADING = re.compile(r"^#{1,2}\s+(.+?)\s*$")
-HEADING_NUMBER = re.compile(r"^\d+\.\s+")
-TAG_LINE = re.compile(r"^\s*#[^\s#][^\s]*(\s+#[^\s#][^\s]*)*\s*$")
-INLINE_TAG = re.compile(r"(?<![\w&/#])#[A-Za-z][\w/-]*")
-COMMENT = re.compile(r"%%.*?%%", re.DOTALL)
-# `%% Do not sync anything below this line %%`: everything from the marker on is DM-only.
-DO_NOT_SYNC = re.compile(r"%%\s*do not sync\b.*", re.IGNORECASE | re.DOTALL)
-# `%% --- Vault only: nothing below this line is published. --- %%` in wiki notes and templates.
-VAULT_ONLY = re.compile(r"%%[\s-]*Vault only\b.*", re.IGNORECASE | re.DOTALL)
 EMBED = re.compile(r"^!\[\[([^\]]+)\]\]\s*$")
 MARKDOWN_IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 ITALIC_LINE = re.compile(r"^(?:\*(?!\*)(.+?)\*|_(.+?)_)\s*$")
@@ -148,9 +145,7 @@ def parse_vault_chapter(path: Path, keep_links: bool = False) -> VaultChapter:
     unlink = (lambda value: value) if keep_links else strip_wikilinks
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     front, body = split_front_matter(text)
-    # Cut at the "Do not sync" marker before removing comments, since the marker is a comment itself.
-    body = DO_NOT_SYNC.sub("", body)
-    body = COMMENT.sub("", body)
+    body = cut_chapter(body)   # Do-not-sync cut and comments (matreus.visibility)
     lines = [line for line in body.split("\n") if not TAG_LINE.match(line)]
 
     match = ROMAN_TITLE.match(path.stem)

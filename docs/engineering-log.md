@@ -6,6 +6,36 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — Phase 0 of the desktop app: a local server, a guarded API, and one home for visibility rules
+
+**Context.** The toolkit has grown to seven CLI tools and six Claude Code skills, all driven from a terminal. The next step is a Windows desktop app where the DM can chat with agents, review plans, and approve every change. Phase 0 is the foundation: an app that opens a window and edits campaign settings, plus the pieces every later phase leans on.
+
+**Decision: a Python server with a web UI, in a native window.** A FastAPI server holds all the logic. A React + TypeScript UI (Vite, Mantine) talks to it only over HTTP at 127.0.0.1. pywebview shows that UI in a window using Edge WebView2, the same engine Tauri uses on Windows. The rule that matters: the UI never calls Python through pywebview's JavaScript bridge. Native features (just a folder picker so far) go through the server, behind one small `native.ts` module. That keeps a later move to Tauri down to swapping the window and the installer, not rewriting the UI or the server. The cost is a little ceremony: a folder picker is an HTTP call that asks the window, rather than a direct function call.
+
+**Security: a local server is still a server.** Anything on the PC can open a connection to 127.0.0.1, and so can a web page in the DM's browser. So the API has three guards, all in one middleware so new routes are covered by default:
+
+- a random token made at each launch, required on every `/api` request and compared in constant time;
+- a Host check, which stops DNS rebinding (a hostile domain made to resolve to 127.0.0.1);
+- an Origin check, with no CORS, so other web pages can't call in.
+
+The token reaches the UI in the URL fragment (`#token=...`), which browsers never send to a server. `matreus-server` won't take the token as a command-line argument, since other programs can read a process's command line. Details are in the new `docs/security.md`.
+
+**Decision: one `visibility.py`.** The rules for what may reach players lived in three sync modules. They're now defined once (comments, Do-not-sync, Vault-only, `#wip`, `#placeholder`, excluded folders, the section allowlist), and the sync tools import them. Behaviour is unchanged: the existing 119 tests pass untouched. The new piece is a **leak check**: it compares an output with the private parts of its source notes, five words at a time, and flags any private phrase that isn't also public somewhere. It fails closed: if it errors, the report says it didn't run, and that counts as a failure.
+
+**A first version of the leak check was too eager.** It cut phrases across line breaks, so a summary ending "...the bells of The Drowned Abbey." followed by a heading formed "of the drowned abbey the", which matched a line in a private note. Phrases now stop at sentence ends and line breaks.
+
+**A sample vault, so tests can use the real tools.** `samples/sample-campaign/` holds a small made-up campaign that follows the real vault's conventions: numbered chapter sections, date tags, a Do-not-sync cut, party notes with private fields, a `#wip` note, a note without a Vault-only line, and excluded folders. Every secret in it contains one made-up word. The phase 0 gate runs the chapter, party, and home-page syncs over the whole sample and checks every output for that word and with the leak check, for the plans and for the files written to disk. It also gives the app something to open on a fresh clone with no `.env`.
+
+**Decision: a vault index in SQLite, outside the vault.** Agents (phase 1) will ask "what links to this NPC?" without reading the whole vault. The index stores structure only (name, folder, tags including session dates, headings, links, markers), never note text, in the app's local data folder. A refresh re-reads only notes whose file changed, and a watchdog observer re-indexes a note when Obsidian (or iCloud, from the iPad) changes it. The vault stays the source of truth; the index can be deleted at any time.
+
+**Decision: rulebooks are chosen per kind of rule.** `rulebooks:` in `campaign.yaml` used to be three labels ("DMG 2024"). It's now a book and edition for each kind of rule (items, spells, monsters), each with an optional page lookup file. The old form still loads, and Shadow of Dragons cites exactly the same books as before. The settings screen edits it with `ruamel.yaml`, which keeps the file's comments, unlike PyYAML. Only known books and editions are accepted, and page lookups must be a bare file name in the campaign folder.
+
+**Machine paths in the app's settings, not the repo.** The settings screen saves folder paths per campaign in `%APPDATA%\Matreus\settings.json`, keyed by the same env var names `.env` uses. `load_campaign` reads the app's values first, then `.env`, so the CLI tools and the app share one config format.
+
+**Left for later.** WebSocket streaming arrives with the chat in phase 1. Python dependencies for the app are pinned to compatible ranges (`~=`), and the UI's npm packages to exact versions with a lock file; a full Python lock file is in the backlog.
+
+---
+
 ## 2026-11-07 — Pages you can only reach from the story
 
 **Context.** Chapters in the vault link the first mention of every character and place: `[[Matreus]]`, `[[Helmmar]]`. On the site, all of those flattened to plain text, because none of those pages were published. The first plan was a full Characters and Places section with menus and landing pages. It stalled on how much had to be decided at once: which notes were ready, how to group about thirty NPCs, and what to do with regions and dungeon notes. So the scope came down to one question: what does a reader need when they click a name in Chapter VI?

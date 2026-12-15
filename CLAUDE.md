@@ -18,6 +18,10 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | `.env.example` | Committed template listing every env var the toolkit expects. |
 | `.env` | Git-ignored. Machine- and account-specific values (local paths, git remotes, future secrets). |
 | `matreus/` | Python package: the toolkit's code. Each tool is a plain function plus a thin CLI. |
+| `matreus/app/` | The desktop app's local server (`server.py`), window (`desktop.py`), and local settings. |
+| `ui/` | The desktop app's React + TypeScript UI (Vite). Builds into `matreus/app/static/` (git-ignored). |
+| `samples/sample-campaign/` | A made-up campaign (vault and bare site) for tests and demos. Config at `campaigns/sample-campaign/`. |
+| `docs/security.md` | Security reference: what lives where, threat model, controls, and a checklist for every change. |
 | `tests/` | pytest suite. |
 
 ## Development
@@ -25,7 +29,19 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 - Python 3.10+, in a project-local virtual environment at `.venv` (git-ignored).
   - Setup: `py -3.10 -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"`
   - Tests: `.venv\Scripts\python -m pytest --doctest-modules matreus tests`
+  - UI: `cd ui`, `npm install`, then `npm run build` (into `matreus/app/static/`), `npm test` (Vitest), `npm run typecheck`.
+  - Desktop app: `.venv\Scripts\matreus-app`. Headless server: `.venv\Scripts\matreus-server --port 8765` (prints the URL and token), then `npm run dev` in `ui/` and open `http://localhost:5173/#token=<token>`.
 - **Design tools to be agent-friendly:** a typed library function that returns plain data, a CLI wrapper with a `--json` flag, non-zero exit codes on failure, and never destructive by default (no overwriting or deleting sources unless explicitly asked).
+
+## Desktop app
+
+A Windows desktop app over the same tools: FastAPI server on 127.0.0.1 (`matreus/app/server.py`), React UI (`ui/`), pywebview window (`matreus/app/desktop.py`). Phase 0 has campaign settings (locations, rulebooks) and the vault index. Rules that keep it safe and portable:
+
+- **The UI talks to Python only over HTTP** (`ui/src/api.ts`), never through pywebview's JS bridge. Native features go through `ui/src/native.ts` and the server. This keeps a later move to Tauri cheap.
+- **Every `/api` route is behind the per-launch token, Host, and Origin checks** (`LocalOnlyGuard`). Don't add routes outside `/api` that return data.
+- **Visibility rules live in `matreus/visibility.py`.** New tools and agents use it, and anything published or staged goes through `require_no_leaks`, which fails closed.
+- **Every vault write is staged for the DM's approval**; the app's own files go in `%APPDATA%\Matreus` / `%LOCALAPPDATA%\Matreus` (`matreus/app/paths.py`), never in the vault or the repo.
+- **Check changes against `docs/security.md`** and its checklist.
 
 ## Tools
 
@@ -65,7 +81,7 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 - **To make a player handout (a poem, letter, or prophecy on parchment), use the `make-handout` skill** (`.claude/skills/make-handout/`). Handouts live in the folder named under `handouts:` in `campaign.yaml` (`Prep/` for now, while the DM decides how to organize them).
 - **To build or update a shop, use the `make-shop` skill** (`.claude/skills/make-shop/`). It covers the whole DM workflow: concept from the story, stock and prices, daily selling limits, a haggling guide, rendering, and recording purchases.
 - **To make or update a magic-item card, use the `make-item` skill** (`.claude/skills/make-item/`). Items and shops are game mechanics, not lore: they live in the vault under `Mechanics/` (DMG text and D&D Beyond art are fine there) and never go in this repo or on the public site. `Mechanics/Item Ledger.md` tracks offered / claimed / attuned items.
-- **Rulebook editions are mixed:** Shadow of Dragons uses the **2024 (5.5e) DMG** but the **2014 (5e) PHB and Monster Manual**. Cards cite the item's DMG page (`page:` in the note) each spell's PHB 2014 page (from `campaigns/shadow-of-dragons/spell-pages.yaml`), and each stat block's MM 2014 page (from `creature-pages.yaml`). Don't assume 2024 rules for spells or monsters. Making this configurable is in `docs/backlog.md`.
+- **Rulebook editions are mixed:** Shadow of Dragons uses the **2024 (5.5e) DMG** but the **2014 (5e) PHB and Monster Manual**. Cards cite the item's DMG page (`page:` in the note) each spell's PHB 2014 page (from `campaigns/shadow-of-dragons/spell-pages.yaml`), and each stat block's MM 2014 page (from `creature-pages.yaml`). Don't assume 2024 rules for spells or monsters. The book and edition for each kind of rule are set under `rulebooks:` in `campaign.yaml` (`matreus/rulebooks.py`), editable in the app's settings screen.
 - **After a session, use the `post-session` skill** (`.claude/skills/post-session/`). It follows the DM's `Post-Session Workflow.md` at the vault root, finds chapter sections tagged with the session date (`#YYYY-MM-DD` on its own line), and plans new pages, DM updates, and AI-drafted Campaign Notes (player-visible sources only, shown with an AI callout on the site). Nothing is written until the DM approves.
 - **To update a wiki page (e.g. a party member), use the `sync-page` skill** (`.claude/skills/sync-page/`). Wiki categories each have a dropdown menu in the site header, defined in the site's `docs/_data/navigation.yml`.
 - **Terms:** *sync* = write into the local site repo; *commit* = local git commit; *publish* = push to GitHub (the only step that goes live, and only from `main`). Each needs its own approval.

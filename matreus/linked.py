@@ -37,22 +37,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from matreus.chapters import (
-    COMMENT, HEADING_NUMBER, IMAGE_SUFFIXES, ROMAN_TITLE, VAULT_ONLY, ImagePlan, find_site_chapter,
+    HEADING_NUMBER, IMAGE_SUFFIXES, ROMAN_TITLE, ImagePlan, find_site_chapter,
     find_vault_file, roman_to_int, slugify, split_front_matter, strip_wikilinks,
 )
 from matreus.config import CampaignConfig, WikiCategory
 from matreus.images import web_filename
 from matreus.links import find_note, link_wikilinks
-from matreus.pages import PLACEHOLDER, VaultPage, parse_vault_text, render_site_page
+from matreus.pages import VaultPage, parse_vault_text, render_site_page
 from matreus.style import apply_style
+from matreus import visibility
 
 # Template text that means a part of the note hasn't been written yet.
 # (A placeholder portrait description has its own check, below.)
 TEMPLATE_LEFTOVERS = ("Logline with", "*insert*")
 PLACEHOLDER_ALT = {"description", "short description of the picture"}
 SECTION_HEADINGS = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
-# The DM tags a note #wip when it's linked from the story but not ready for players.
-WIP_TAG = re.compile(r"(?<![\w&/#])#wip\b", re.IGNORECASE)
 
 
 @dataclass
@@ -101,8 +100,7 @@ def link_urls(plans: list[LinkedPagePlan]) -> dict[str, str]:
 
 def is_wip(note: Path) -> bool:
     """True if the note is tagged #wip (outside %% comments): the DM isn't ready to show it."""
-    text = COMMENT.sub("", note.read_text(encoding="utf-8"))
-    return WIP_TAG.search(text) is not None
+    return visibility.is_wip(note.read_text(encoding="utf-8"))
 
 
 def _sort_link(config: CampaignConfig, name: str, numeral: str) -> tuple[LinkedPagePlan, VaultPage | None]:
@@ -132,7 +130,7 @@ def _sort_link(config: CampaignConfig, name: str, numeral: str) -> tuple[LinkedP
             return plan, None
 
     relative = note.relative_to(config.vault).as_posix()
-    if linked is None or any(relative.startswith(folder.rstrip("/") + "/") for folder in linked.exclude_dirs):
+    if linked is None or visibility.is_excluded(relative, linked.exclude_dirs):
         plan.status = "excluded"
         return plan, None
 
@@ -155,13 +153,13 @@ def _check_note(config: CampaignConfig, note: Path, numeral: str, plan: LinkedPa
     """Parse the public part of a note and record anything that blocks it or needs a look."""
     text = note.read_text(encoding="utf-8").replace("\r\n", "\n")
     _, body = split_front_matter(text)
-    cut = VAULT_ONLY.search(body)
-    if cut is None:
+    split = visibility.split_vault_only(body)
+    if split is None:
         plan.problems.append("No Vault-only line, so there's no telling which part is public. Add the line from the template.")
         return None
-    public = body[:cut.start()]
-    visible = COMMENT.sub("", public)
-    if PLACEHOLDER.search(visible):
+    public, _private = split
+    visible = visibility.strip_comments(public)
+    if visibility.has_placeholder(visible):
         plan.problems.append("Still marked #placeholder above the Vault-only line.")
 
     linked = config.linked_pages

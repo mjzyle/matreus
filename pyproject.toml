@@ -16,7 +16,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The desktop app. Versions are pinned to a compatible range (~=), so an
+# install can't silently jump to a new major version.
+app = [
+    "fastapi~=0.168",
+    "uvicorn~=0.57",
+    "pywebview~=6.2",
+    "watchdog~=7.1",
+    "ruamel.yaml~=0.19",
+]
 dev = [
+    "matreus[app]",
+    "httpx2~=2.18",   # used by the FastAPI test client
     "pytest>=8",
 ]
 
@@ -28,12 +39,14 @@ matreus-handout = "matreus.handouts:main"
 matreus-sync-chapter = "matreus.chapters:main"
 matreus-sync-page = "matreus.pages:main"
 matreus-sync-home = "matreus.home:main"
+matreus-app = "matreus.app.desktop:main"
+matreus-server = "matreus.app.server:main"
 
 [tool.setuptools.packages.find]
 include = ["matreus*"]
 
 [tool.setuptools.package-data]
-matreus = ["templates/*", "themes/*.yaml", "assets/fonts/*", "assets/placeholders/*", "assets/glyphs/*"]
+matreus = ["templates/*", "themes/*.yaml", "assets/fonts/*", "assets/placeholders/*", "assets/glyphs/*", "app/static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

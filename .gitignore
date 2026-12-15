@@ -18,3 +18,8 @@ Desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Desktop app UI: dependencies, and the build (served from matreus/app/static)
+ui/node_modules/
+matreus/app/static/
+*.tsbuildinfo
