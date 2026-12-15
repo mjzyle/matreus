@@ -26,6 +26,8 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 - **Index lookups were case-insensitive only for ASCII.** SQLite's `NOCASE` doesn't fold "É". The index now stores Python's `casefold()` of each name, and rebuilds itself if it finds an older layout.
 - **Two UI bugs.** Typing in a folder field threw an error, because React clears `event.currentTarget` once the handler returns. And the "Saved" message never showed, because the screen cleared it as soon as the saved settings came back.
 
+**And CI found one more on its first run.** The Windows job uses Python 3.10, the oldest version the toolkit supports, and the install failed: the newest FastAPI, uvicorn, watchdog, and httpx2 now need Python 3.11. The app's dependencies had been pinned to whatever was newest on the build machine, which runs 3.13. Each range now starts at the newest release that still supports 3.10. Pinning "compatible with the latest" quietly raised the minimum Python version, which is exactly the kind of slip a second platform in CI is there to catch.
+
 **Honest limits.** The container can't show the native window or the folder picker, and it can't watch a real vault that iCloud is syncing. Those stay on a short on-PC checklist before each phase gate.
 
 ---
@@ -56,7 +58,7 @@ The token reaches the UI in the URL fragment (`#token=...`), which browsers neve
 
 **Machine paths in the app's settings, not the repo.** The settings screen saves folder paths per campaign in `%APPDATA%\Matreus\settings.json`, keyed by the same env var names `.env` uses. `load_campaign` reads the app's values first, then `.env`, so the CLI tools and the app share one config format.
 
-**Left for later.** WebSocket streaming arrives with the chat in phase 1. Python dependencies for the app are pinned to compatible ranges (`~=`), and the UI's npm packages to exact versions with a lock file; a full Python lock file is in the backlog.
+**Left for later.** WebSocket streaming arrives with the chat in phase 1. Python dependencies for the app are limited to their current major versions, and the UI's npm packages to exact versions with a lock file; a full Python lock file is in the backlog.
 
 ---
 

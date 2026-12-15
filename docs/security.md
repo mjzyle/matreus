@@ -135,8 +135,9 @@ rest as the features that need them arrive.
 
 ### Supply chain
 
-- Python app dependencies are pinned to compatible ranges (`~=`) in
-  `pyproject.toml`. The UI's npm dependencies are pinned to exact versions, with
+- Python app dependencies are limited to their current major versions in
+  `pyproject.toml`, starting at the newest releases that still run on Python
+  3.10 (CI checks this on Windows). The UI's npm dependencies are pinned to exact versions, with
   `package-lock.json` committed. A full Python lock file is still to do (see
   `docs/backlog.md`).
 - GitHub Actions are pinned to commit SHAs, not tags, so a moved tag can't
