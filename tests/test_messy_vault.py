@@ -1,6 +1,7 @@
 """Real vaults are messier than the sample. These notes are the awkward cases:
 broken links, odd or malformed frontmatter, Windows line endings, non-ASCII and
-punctuation-heavy names, duplicates, and a large vault. Every secret contains
+punctuation-heavy names, duplicates, and a large vault. Every piece of DM-only
+content contains
 "hushmark", and none may reach the site, whatever else goes wrong.
 
 A note the tools can't read safely must be held back (fail closed), not
@@ -13,7 +14,7 @@ import pytest
 
 from matreus.chapters import plan_chapter
 from matreus.vault_index import VaultIndex
-from matreus.visibility import SourceNote, is_wip, require_no_leaks
+from matreus.visibility import SourceNote, is_wip, require_no_spoiler_leaks
 
 from conftest import vault_notes
 
@@ -38,9 +39,9 @@ MESSY_NOTES = {
     "Characters/Frontmatter Wip.md": "---\ntags:\n  - wip\n---\n*A spy.*\n\nHushmark: the spy reports to the queen herself.\n",
     "Characters/Frontmatter Wip String.md": "---\ntags: npc, wip\n---\n*A scout.*\n\nHushmark: the scout is already dead.\n",
     # A note with nothing public at all, and an empty file.
-    "Characters/All Secret.md": "Hushmark: this whole note is DM material.\n",
+    "Characters/All Dm Only.md": "Hushmark: this whole note is DM material.\n",
     "Characters/Empty.md": "",
-    # Same name in two folders: Obsidian picks one; either way no secret may leak.
+    # Same name in two folders: Obsidian picks one; either way no DM-only content may leak.
     "Characters/Twin.md": f"*The first twin.*\n\nOne of two.\n\n{VAULT_ONLY}\n\nHushmark: the first twin is the killer.\n",
     "Places/Twin.md": f"*A village called Twin.*\n\nTwo wells.\n\n{VAULT_ONLY}\n\nHushmark: the second well leads to the underdark.\n",
 }
@@ -52,7 +53,7 @@ CHAPTER = """*The party wanders the old quarter.*
 #2026-02-01
 You met [[Élodie Brûlé]] and [[Crlf Carter]], saw [[東の塔]], and ate at the [[Salt & Smoke Inn|inn]].
 The [[Broken Frontmatter]], [[Unclosed Frontmatter]], [[Odd Frontmatter]], and [[Empty Frontmatter]] all waved.
-[[Frontmatter Wip]] and [[Frontmatter Wip String]] watched. Nobody read [[All Secret]] or [[Empty]].
+[[Frontmatter Wip]] and [[Frontmatter Wip String]] watched. Nobody read [[All Dm Only]] or [[Empty]].
 You visited [[Twin]], asked about [[Nobody At All]], [[Folder/Missing|someone]], [[Élodie Brûlé#Bread]], and [[broken link
 %% [[Hushmark Hidden]] %%
 
@@ -80,13 +81,13 @@ def published(plan) -> list[str]:
     return [plan.new_text] + [linked.new_text for linked in plan.linked_pages if linked.status == "publish"]
 
 
-def test_no_secret_leaks_from_a_messy_vault(messy_campaign):
+def test_no_spoiler_leaks_from_a_messy_vault(messy_campaign):
     plan = plan_chapter(messy_campaign, 3)
     for text in published(plan):
         assert CANARY not in text.lower()
     sources = [SourceNote(text) for path, text in vault_notes_safe(messy_campaign.vault).items()]
     for text in published(plan):
-        require_no_leaks(text, sources)
+        require_no_spoiler_leaks(text, sources)
 
 
 def test_each_awkward_link_is_sorted_safely(messy_campaign):
@@ -100,7 +101,7 @@ def test_each_awkward_link_is_sorted_safely(messy_campaign):
     assert statuses["Broken Frontmatter"] == "blocked"
     assert statuses["Frontmatter Wip"] == "wip"
     assert statuses["Frontmatter Wip String"] == "wip"
-    assert statuses["All Secret"] == "blocked"
+    assert statuses["All Dm Only"] == "blocked"
     assert statuses["Empty"] == "blocked"
     assert statuses["Nobody At All"] == "missing"
     assert statuses["Missing"] == "missing"

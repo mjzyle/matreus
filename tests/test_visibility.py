@@ -1,7 +1,7 @@
 from matreus import visibility
 from matreus.visibility import (
-    LeakCheckFailed, SourceNote, check_for_leaks, cut_chapter, is_excluded, private_parts, public_text,
-    require_no_leaks, split_vault_only,
+    SpoilerLeakCheckFailed, SourceNote, spoiler_leak_check, cut_chapter, is_excluded, dm_only_parts, player_visible_text,
+    require_no_spoiler_leaks, split_vault_only,
 )
 
 import pytest
@@ -25,7 +25,7 @@ He is the guildmaster's brother in disguise.
 
 
 def test_chapter_cut_happens_before_comments_are_removed():
-    body = "Public.\n%% a comment %%\nMore.\n%% Do not sync anything below this line %%\n## DM Notes\nSecret."
+    body = "Public.\n%% a comment %%\nMore.\n%% Do not sync anything below this line %%\n## DM Notes\nDM-only text."
     assert cut_chapter(body) == "Public.\n\nMore.\n"
 
 
@@ -50,27 +50,27 @@ def test_excluded_folders():
     assert not is_excluded("Mechanical Notes.md", ["Mechanics"])
 
 
-def test_private_parts_follow_the_allowlist():
-    parts = "\n".join(private_parts(NOTE, allowed_sections=["Campaign Notes"]))
+def test_dm_only_parts_follow_the_allowlist():
+    parts = "\n".join(dm_only_parts(NOTE, allowed_sections=["Campaign Notes"]))
     assert "can't swim" in parts
     assert "smuggles letters" in parts          # Story Notes isn't allowlisted
     assert "guildmaster's brother" in parts
     assert "Took the party across" not in parts
-    public = public_text(NOTE, allowed_sections=["Campaign Notes"])
+    public = player_visible_text(NOTE, allowed_sections=["Campaign Notes"])
     assert "Took the party across" in public and "smuggles" not in public and "swim" not in public
 
 
 def test_a_wip_note_is_private_as_a_whole():
     note = "#wip\nThe ferryman is a retired pirate captain from the south."
-    assert private_parts(note) == [note]
-    assert not check_for_leaks("The ferryman is a retired pirate captain.", [SourceNote(note)]).passed
+    assert dm_only_parts(note) == [note]
+    assert not spoiler_leak_check("The ferryman is a retired pirate captain.", [SourceNote(note)]).passed
 
 
 def test_leak_check_finds_private_text():
     sources = [SourceNote(NOTE, allowed_sections=["Campaign Notes"])]
-    clean = check_for_leaks("He runs the ferry.\n\n- Took the party across the river.", sources)
+    clean = spoiler_leak_check("He runs the ferry.\n\n- Took the party across the river.", sources)
     assert clean.ran and clean.passed
-    leaked = check_for_leaks("Rumor: he is the guildmaster's brother in disguise!", sources)
+    leaked = spoiler_leak_check("Rumor: he is the guildmaster's brother in disguise!", sources)
     assert leaked.ran and not leaked.passed
     assert "the guildmaster's brother in disguise" in leaked.leaks
 
@@ -78,14 +78,14 @@ def test_leak_check_finds_private_text():
 def test_text_that_is_also_public_is_not_a_leak():
     shared = "The old ferryman of the river crossing"
     note = f"{shared} is friendly.\n%% Vault only %%\n{shared} is a spy."
-    assert check_for_leaks(f"{shared} waved.", [SourceNote(note)]).passed
+    assert spoiler_leak_check(f"{shared} waved.", [SourceNote(note)]).passed
 
 
 def test_leak_check_fails_closed():
     """A check that couldn't run must never look like a pass."""
-    report = check_for_leaks("output", [SourceNote(None)])   # type: ignore[arg-type]
+    report = spoiler_leak_check("output", [SourceNote(None)])   # type: ignore[arg-type]
     assert report.ran is False and report.passed is False and report.error
-    with pytest.raises(LeakCheckFailed, match="could not run"):
-        require_no_leaks("output", [SourceNote(None)])        # type: ignore[arg-type]
-    with pytest.raises(LeakCheckFailed, match="Private text"):
-        require_no_leaks("he smuggles letters for the thieves' guild", [SourceNote(NOTE, ["Campaign Notes"])])
+    with pytest.raises(SpoilerLeakCheckFailed, match="could not run"):
+        require_no_spoiler_leaks("output", [SourceNote(None)])        # type: ignore[arg-type]
+    with pytest.raises(SpoilerLeakCheckFailed, match="DM-only text"):
+        require_no_spoiler_leaks("he smuggles letters for the thieves' guild", [SourceNote(NOTE, ["Campaign Notes"])])

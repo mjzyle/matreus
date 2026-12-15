@@ -57,7 +57,7 @@ No refunds.
 | Item | Qty | Price | Description | Hidden |
 | --- | --- | --- | --- | --- |
 | [[Potion of Glowing]] | 3 | | Makes you glow. | |
-| [[Potion of Glowing\\|Secret Glow]] | 1 | 10 gp | A discount bottle. | yes |
+| [[Potion of Glowing\\|Hidden Glow]] | 1 | 10 gp | A discount bottle. | yes |
 | Candle | 20 | 1 cp | Wax. | |
 
 ## Shopkeeper
@@ -94,14 +94,14 @@ def shop_note(campaign):
 
 def test_stock_table_skips_comments_and_separator():
     rows = parse_stock_table(SHOP_NOTE.split("## Stock")[1].split("## Shopkeeper")[0])
-    assert [row["item"] for row in rows] == ["[[Potion of Glowing]]", "[[Potion of Glowing|Secret Glow]]", "Candle"]
+    assert [row["item"] for row in rows] == ["[[Potion of Glowing]]", "[[Potion of Glowing|Hidden Glow]]", "Candle"]
 
 
 def test_prices_come_from_rarity_tier_or_override(campaign):
     shop = parse_shop_note(campaign, shop_note(campaign))
-    glowing, secret, candle = shop.stock
+    glowing, hidden, candle = shop.stock
     assert (glowing.price, glowing.buyback, glowing.price_is_override) == ("300 gp", "100 gp", False)  # 200 gp x1.5
-    assert (secret.price, secret.price_is_override, secret.hidden) == ("10 gp", True, True)
+    assert (hidden.price, hidden.price_is_override, hidden.hidden) == ("10 gp", True, True)
     assert (candle.price, candle.item_note) == ("1 cp", None)
     assert shop.warnings == []
 
@@ -130,9 +130,9 @@ def test_missing_price_and_keeper_are_warnings(campaign):
 
 
 def test_adjust_stock_lowers_qty_and_refuses_overselling():
-    new = adjust_stock(SHOP_NOTE, {"Candle": 5, "secret glow": 1})
+    new = adjust_stock(SHOP_NOTE, {"Candle": 5, "hidden glow": 1})
     assert "| Candle | 15 | 1 cp | Wax. | |" in new
-    assert "[[Potion of Glowing\\|Secret Glow]] | 0 |" in new
+    assert "[[Potion of Glowing\\|Hidden Glow]] | 0 |" in new
     with pytest.raises(ValueError, match="Only 20"):
         adjust_stock(SHOP_NOTE, {"Candle": 21})
     with pytest.raises(ValueError, match="Not in the stock table"):
@@ -160,13 +160,13 @@ def test_plan_renders_sheets_and_cards_then_writes_once(campaign, monkeypatch, t
 
 def test_aliased_stock_keeps_its_shown_name(campaign):
     names = [row.name for row in parse_shop_note(campaign, shop_note(campaign)).stock]
-    assert names == ["Potion of Glowing", "Secret Glow", "Candle"]
+    assert names == ["Potion of Glowing", "Hidden Glow", "Candle"]
 
 
 def test_dm_sheet_shows_the_real_price_beside_an_override(campaign):
     shop = parse_shop_note(campaign, shop_note(campaign))
-    secret = shop.stock[1]                                   # 10 gp override of a 300 gp item
-    assert (secret.price, secret.rule_price) == ("10 gp", "300 gp")
+    hidden = shop.stock[1]                                   # 10 gp override of a 300 gp item
+    assert (hidden.price, hidden.rule_price) == ("10 gp", "300 gp")
     assert "actually 300 gp" in render_sheet_html(shop, "dm")
     assert "actually" not in render_sheet_html(shop, "player")
 

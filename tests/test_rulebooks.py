@@ -39,7 +39,7 @@ def test_new_and_legacy_forms_agree():
     (RulebookChoice("XGE", "2017"), "unknown book"),
     (RulebookChoice("MM", "2024"), "no '2024' edition"),
     (RulebookChoice("PHB", "2014", "../../.env"), "not a path"),
-    (RulebookChoice("PHB", "2014", "C:\\secrets.yaml"), "not a path"),
+    (RulebookChoice("PHB", "2014", "C:\\elsewhere.yaml"), "not a path"),
     (RulebookChoice("PHB", "2014", "missing.yaml"), "no page lookup file"),
 ])
 def test_invalid_choices_are_refused(tmp_path, choice, problem):

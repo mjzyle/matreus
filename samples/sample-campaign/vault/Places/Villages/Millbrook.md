@@ -14,6 +14,6 @@ Millbrook keeps a lantern lit at every crossroads, and nobody remembers why. [[O
    Vault only: nothing below this line is published.
    ------------------------------------------------------------------------ %%
 
-## Secrets
+## Hidden History
 
 Hushmark: the crossroads lanterns keep the drowned dead from walking into the village.

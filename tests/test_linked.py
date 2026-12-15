@@ -15,7 +15,7 @@ CHAPTER = """*The party meets [[Old Sage|the sage]] and hears of [[Far Mountains
 ## 1. On the Road
 
 #2026-01-01
-You met [[Old Sage]], who spoke of [[Dungeon Key]], [[Draft Person]], and [[Secret Friend]].
+You met [[Old Sage]], who spoke of [[Dungeon Key]], [[Draft Person]], and [[Unready Friend]].
 [[Hero]] asked about [[Nobody]] and [[Ancient Tower]].
 
 %% Do not sync anything below this line %%
@@ -75,7 +75,7 @@ A friend of the party.
 """ + VAULT_ONLY
 
 # Not ready for players: tagged #wip at the top.
-SECRET_FRIEND = "#wip\n" + FRIEND
+UNREADY_FRIEND = "#wip\n" + FRIEND
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ def campaign(tmp_path) -> CampaignConfig:
         "Campaign Story/I. The First Chapter.md": CHAPTER,
         "Characters/Allies/Old Sage.md": SAGE,
         "Characters/Allies/Draft Person.md": DRAFT,
-        "Characters/Allies/Secret Friend.md": SECRET_FRIEND,
+        "Characters/Allies/Unready Friend.md": UNREADY_FRIEND,
         "Places/Points of Interest/Ancient Tower.md": TOWER,
         "Places/Points of Interest/Dungeon Key.md": DUNGEON_KEY,
         "Places/Regions/Far Mountains.md": TOWER,
@@ -141,7 +141,7 @@ def test_each_link_is_sorted(campaign):
         "Far Mountains": "excluded",
         "Dungeon Key": "blocked",       # no Vault-only line
         "Draft Person": "blocked",      # still marked #placeholder
-        "Secret Friend": "wip",
+        "Unready Friend": "wip",
         "Hero": "party",
         "Nobody": "missing",
         "Ancient Tower": "publish",
@@ -155,7 +155,7 @@ def test_chapter_links_only_to_pages_on_the_site(campaign):
     assert "[Old Sage]({{ '/wiki/old-sage/' | relative_url }})" in text
     assert "[the sage]({{ '/wiki/old-sage/' | relative_url }})" in text   # summary keeps its alias
     assert "[Hero]({{ '/party/hero/' | relative_url }})" in text
-    for plain in ("Dungeon Key", "Draft Person", "Secret Friend", "Nobody", "Far Mountains"):
+    for plain in ("Dungeon Key", "Draft Person", "Unready Friend", "Nobody", "Far Mountains"):
         assert plain in text and f"[{plain}]" not in text
     assert "summary: The party meets the sage and hears of Far Mountains." in text   # front matter stays plain
     assert "[[" not in text
@@ -170,8 +170,8 @@ def test_linked_page_publishes_only_the_public_part(campaign):
     assert '<p class="ai-note">Written by AI.</p>' in text
     assert "[Ancient Tower]({{ '/wiki/ancient-tower/' | relative_url }})" in text   # published too
     assert "Far Mountains" in text and "[Far Mountains]" not in text
-    for secret in ("dragon", "True Backstory", "AI-generated section", "Art credit: someone\n\nThe sage"):
-        assert secret not in text
+    for dm_only in ("dragon", "True Backstory", "AI-generated section", "Art credit: someone\n\nThe sage"):
+        assert dm_only not in text
 
 
 def test_blocked_pages_say_why(campaign):
@@ -211,6 +211,6 @@ def test_wip_tag_keeps_even_a_published_party_page_plain(campaign):
 
 
 def test_wip_inside_a_comment_does_not_count(campaign):
-    note = campaign.vault / "Characters" / "Allies" / "Secret Friend.md"
+    note = campaign.vault / "Characters" / "Allies" / "Unready Friend.md"
     note.write_text("%% remember to tag #wip if needed %%\n" + FRIEND, encoding="utf-8")
-    assert statuses(plan_chapter(campaign, 1))["Secret Friend"] == "publish"
+    assert statuses(plan_chapter(campaign, 1))["Unready Friend"] == "publish"

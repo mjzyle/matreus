@@ -64,7 +64,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/matreus-shop "<Shop Name>" --json
 This renders both sheets and a card for each magic item (in the shop's theme) into the temp folder. The vault isn't touched. The report has `stock` (each row's `price`, `price_is_override`, `buyback`, `hidden`), `sheets` (with `preview_png`, `font_px`, `overflow`, `output_exists`), `cards`, and `warnings`. Add `--no-cards` to skip the cards.
 
 **Look at both sheet previews** (Read the `preview_png` paths) and check:
-- the player sheet has no hidden items, and nothing DM-only (haggling, daily limits, the keeper's secrets)
+- the player sheet has no hidden items, and nothing DM-only (haggling, daily limits, the keeper's DM notes)
 - prices make sense for the tier, and every row has one (no `?`)
 - `overflow` is false. If `font_px` is below 11, suggest trimming descriptions or notes.
 - there are no warnings

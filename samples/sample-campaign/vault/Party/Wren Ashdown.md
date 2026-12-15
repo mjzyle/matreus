@@ -20,4 +20,4 @@ Wren grew up drawing maps of places she had never been--then went to check them.
 
 ## Story Notes
 
-Hushmark: Wren's missing father is the cartographer who drew the abbey's secret tunnels.
+Hushmark: Wren's missing father is the cartographer who drew the abbey's hidden tunnels.
