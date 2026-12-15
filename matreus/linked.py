@@ -110,8 +110,17 @@ def _sort_link(config: CampaignConfig, name: str, numeral: str) -> tuple[LinkedP
         return LinkedPagePlan(name, "missing", None, None), None
     plan = LinkedPagePlan(name, "", str(note), None)
 
+    # A note that can't be read (not UTF-8, broken frontmatter) is held back, never guessed at.
+    try:
+        text = note.read_text(encoding="utf-8")
+        split_front_matter(text)
+    except (UnicodeDecodeError, ValueError) as error:
+        plan.status = "blocked"
+        plan.problems.append(f"Can't read the note: {error}")
+        return plan, None
+
     # A #wip note stays plain text wherever it lives, even if an older copy is on the site.
-    if is_wip(note):
+    if visibility.is_wip(text):
         plan.status = "wip"
         return plan, None
 

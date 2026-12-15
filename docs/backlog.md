@@ -31,9 +31,10 @@ Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
 
 ## Desktop app
 
-Phases and scope are in the app's design doc. Phase 0 (skeleton, settings, vault index, shared visibility rules) is done.
+Phases and scope are in the app's design doc. Phase 0 (skeleton, settings, vault index, shared visibility rules, dev container and CI) is done.
 
 - [ ] **Python lock file** for the app's dependencies (pip-tools or uv), to go with the npm `package-lock.json`.
 - [ ] **WebSocket streaming** for agent progress, with the token checked on connect (phase 1, with the chat).
 - [ ] **Use the leak check in the sync tools' dry runs**, so the CLI reports it too, not just the app.
 - [ ] **Confirm what usage info a Claude Pro sign-in reports** through the Agent SDK, since the 80% stop depends on it (start of phase 1).
+- [ ] **On-PC check before each phase gate:** the native window, the folder picker, and the real vault with iCloud syncing it. The container can't cover these.

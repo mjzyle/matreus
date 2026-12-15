@@ -34,8 +34,9 @@ function LocationsCard({ api, settings, onSaved }: Props) {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     setValues(Object.fromEntries(settings.locations.map((l) => [l.env, l.value ?? ""])));
-    setStatus(null);
   }, [settings]);
+  // Clear the "Saved" message only when switching campaigns, not when a save updates the settings.
+  useEffect(() => setStatus(null), [settings.slug]);
 
   const changed = settings.locations.filter((l) => (values[l.env] ?? "") !== (l.value ?? ""));
 
@@ -72,7 +73,11 @@ function LocationsCard({ api, settings, onSaved }: Props) {
               label={location.label}
               description={`${location.env} · ${SOURCE_LABELS[location.source]}`}
               value={values[location.env] ?? ""}
-              onChange={(event) => setValues((v) => ({ ...v, [location.env]: event.currentTarget.value }))}
+              onChange={(event) => {
+                // Read the value now: React clears currentTarget once the handler returns.
+                const value = event.currentTarget.value;
+                setValues((v) => ({ ...v, [location.env]: value }));
+              }}
               error={location.kind === "folder" && location.value && location.exists === false ? "Folder not found" : undefined}
             />
             {location.kind === "folder" && (
@@ -100,10 +105,8 @@ function RulebooksCard({ api, settings, onSaved }: Props) {
   useEffect(() => {
     api.get<RulebookCatalog>("/api/rulebooks/catalog").then(setCatalog, () => setCatalog(null));
   }, [api]);
-  useEffect(() => {
-    setChoices(settings.rulebooks);
-    setStatus(null);
-  }, [settings]);
+  useEffect(() => setChoices(settings.rulebooks), [settings]);
+  useEffect(() => setStatus(null), [settings.slug]);
 
   if (!catalog) return null;
   const editions = (book: string) => catalog.books.find((b) => b.book === book)?.editions ?? [];

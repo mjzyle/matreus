@@ -1,0 +1,96 @@
+# Runs every automated check on each pull request and on pushes to main.
+#
+# - linux-container: inside the dev container (.devcontainer/), the same
+#   environment cloud sessions and VS Code use. Saves UI screenshots.
+# - windows: on a Windows runner, where the app ships, from a folder with
+#   spaces in its name, with Python 3.10 (the oldest version supported).
+#
+# Actions are pinned to commit SHAs, not tags, so a moved tag can't change
+# what runs here (docs/security.md, "Supply chain").
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-container:
+    name: Linux (dev container)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the dev container and run every check
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        with:
+          push: never
+          runCmd: bash .devcontainer/check.sh
+
+      - name: Save UI screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-screenshots-linux
+          path: test-artifacts/screenshots/
+          if-no-files-found: warn
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Matreus Dev/matreus
+    env:
+      MATREUS_STRICT: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Matreus Dev/matreus
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.24.0"
+
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install --disable-pip-version-check -c .devcontainer/constraints.txt -e ".[dev]"
+          .venv\Scripts\python -m playwright install chromium
+          npm ci --prefix ui --no-audit --no-fund
+
+      - name: UI checks and build
+        run: |
+          npm run typecheck --prefix ui
+          npm test --prefix ui
+          npm run build --prefix ui
+
+      - name: Python tests (unit, leak, API, render, Windows paths, end to end)
+        run: .venv\Scripts\python -m pytest --doctest-modules matreus tests -q -rs
+
+      - name: Save UI screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-screenshots-windows
+          path: Matreus Dev/matreus/test-artifacts/screenshots/
+          if-no-files-found: warn

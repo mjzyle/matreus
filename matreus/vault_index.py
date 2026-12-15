@@ -38,10 +38,12 @@ FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n?", re.DOTALL)
 # Inline tags, including session date tags (`#2026-01-10`), which mark what's new since a session.
 TAG = re.compile(r"(?<![\w&/#])#(\d{4}-\d{2}-\d{2}|[A-Za-z][\w/-]*)")
 
+SCHEMA_VERSION = 2
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS notes (
     path TEXT PRIMARY KEY,          -- vault-relative, forward slashes
     name TEXT NOT NULL,             -- file name without .md, as [[links]] use it
+    name_key TEXT NOT NULL,         -- name.casefold(), for case-insensitive lookups in any script
     folder TEXT NOT NULL,
     mtime REAL NOT NULL,
     tags TEXT NOT NULL,             -- JSON list
@@ -52,10 +54,10 @@ CREATE TABLE IF NOT EXISTS notes (
     is_wip INTEGER NOT NULL,
     has_placeholder INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS notes_name ON notes (name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS notes_name ON notes (name_key);
 CREATE TABLE IF NOT EXISTS links (
     source TEXT NOT NULL,           -- path of the linking note
-    target TEXT NOT NULL COLLATE NOCASE   -- linked note name
+    target TEXT NOT NULL            -- linked note name, casefolded
 );
 CREATE INDEX IF NOT EXISTS links_target ON links (target);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -98,7 +100,8 @@ class IndexStats:
 
 def parse_note(text: str, relative: str, mtime: float) -> NoteEntry:
     """The index entry for one note's text."""
-    text = text.replace("\r\n", "\n")
+    original = text
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
     tags: list[str] = []
     match = FRONT_MATTER.match(text)
     if match:
@@ -126,7 +129,7 @@ def parse_note(text: str, relative: str, mtime: float) -> NoteEntry:
         links=wikilink_names(visible),
         has_vault_only=visibility.VAULT_ONLY.search(text) is not None,
         has_do_not_sync=visibility.DO_NOT_SYNC.search(text) is not None,
-        is_wip=visibility.is_wip(text),
+        is_wip=visibility.is_wip(original),
         has_placeholder=visibility.has_placeholder(text),
     )
 
@@ -139,6 +142,10 @@ class VaultIndex:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._connect()) as db, db:
+            # The index is only a cache: if it was made by an older version, start over.
+            if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+                db.executescript("DROP TABLE IF EXISTS notes; DROP TABLE IF EXISTS links; DROP TABLE IF EXISTS meta;")
+                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             db.executescript(SCHEMA)
 
     def _connect(self) -> sqlite3.Connection:
@@ -208,14 +215,14 @@ class VaultIndex:
     def _store(db: sqlite3.Connection, entry: NoteEntry) -> None:
         db.execute("DELETE FROM links WHERE source = ?", (entry.path,))
         db.execute(
-            "INSERT OR REPLACE INTO notes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO notes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
-                entry.path, entry.name, entry.folder, entry.mtime,
+                entry.path, entry.name, entry.name.casefold(), entry.folder, entry.mtime,
                 json.dumps(entry.tags), json.dumps(entry.headings), json.dumps(entry.links),
                 entry.has_vault_only, entry.has_do_not_sync, entry.is_wip, entry.has_placeholder,
             ),
         )
-        db.executemany("INSERT INTO links VALUES (?, ?)", [(entry.path, name) for name in entry.links])
+        db.executemany("INSERT INTO links VALUES (?, ?)", [(entry.path, name.casefold()) for name in entry.links])
 
     @staticmethod
     def _delete(db: sqlite3.Connection, relative: str) -> None:
@@ -235,7 +242,7 @@ class VaultIndex:
     def get(self, name: str) -> NoteEntry | None:
         """A note by name, the way a [[link]] finds it (case-insensitive; first by path if names repeat)."""
         with closing(self._connect()) as db:
-            row = db.execute("SELECT * FROM notes WHERE name = ? COLLATE NOCASE ORDER BY path LIMIT 1", (name,)).fetchone()
+            row = db.execute("SELECT * FROM notes WHERE name_key = ? ORDER BY path LIMIT 1", (name.casefold(),)).fetchone()
         return _entry(row) if row else None
 
     def search(self, text: str, limit: int = 50) -> list[NoteEntry]:
@@ -252,7 +259,7 @@ class VaultIndex:
     def backlinks(self, name: str) -> list[str]:
         """Paths of the notes that link to `name`."""
         with closing(self._connect()) as db:
-            rows = db.execute("SELECT DISTINCT source FROM links WHERE target = ? ORDER BY source", (name,))
+            rows = db.execute("SELECT DISTINCT source FROM links WHERE target = ? ORDER BY source", (name.casefold(),))
             return [row["source"] for row in rows]
 
     def stats(self) -> IndexStats:

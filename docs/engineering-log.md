@@ -6,6 +6,30 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — A dev container, CI on Linux and Windows, and the bugs they found on day one
+
+**Context.** Phase 0 was tested only in the session that built it. Nothing had clicked through the UI, and nothing had run on Windows, where the app ships. The DM also travels, so work has to be checkable without the DM's PC.
+
+**Decision: one container for development and CI.** `.devcontainer/` builds on Microsoft's Playwright image, which already has Chromium and every library it needs, and adds Node from nodejs.org (checked against its SHA-256). VS Code, cloud sessions, and GitHub Actions open the same environment. Two details keep it friendly to a Windows checkout: the Python environment lives in `/opt/venv`, and `ui/node_modules` lives in a Docker volume, so neither overwrites the Windows copies in a shared folder. `check.sh` runs everything with `MATREUS_STRICT=1`, which turns any skipped test into a failure. The render tests used to skip quietly on machines without Chromium; in the container, a skip means something broke.
+
+**Decision: end-to-end tests in Python, not a second test runner.** The UI tests use Playwright from pytest, the same library the card renderer already uses. Each one starts the real server on a free port, opens the built UI in headless Chromium against a copy of the sample campaign, clicks through a task, fails on any browser console error, and saves a screenshot.
+
+**Decision: a Windows job alongside the container.** It checks out into a folder with a space in its name, uses Python 3.10 (the oldest supported), and runs the whole suite in strict mode. New tests cover folder names like the DM's: spaces, `&`, apostrophes, accents, a OneDrive-style parent, and paths past Windows' old 260-character limit. That last one expects long paths to work, and says so clearly (as an expected failure) on a machine where they're turned off.
+
+**Decision: a messy vault.** The sample vault is tidy; real ones aren't. New fixtures add broken and odd links, malformed or unclosed frontmatter, a byte-order mark and Windows line endings, accented and Japanese note names, duplicate names, a file that isn't UTF-8, and a 3,000-note vault. Every secret still carries the canary word, and none may leak.
+
+**What they found.** Five real bugs, all fixed in the same PR:
+
+- **A note tagged `wip` in its frontmatter would have been published.** Obsidian treats frontmatter tags as tags; the check only looked for an inline `#wip`. It now reads the frontmatter as plain text, so even a note whose YAML is broken counts as not ready.
+- **One linked note with broken frontmatter crashed the whole chapter sync.** It's now held back with a clear reason, and the rest of the chapter syncs.
+- **Accented and non-Latin names made bad URLs.** "Élodie Brûlé" became `lodie-br-l`, and 東の塔 became an empty slug. Accents are now dropped rather than whole letters, and a name with no Latin letters gets a short, stable code.
+- **Index lookups were case-insensitive only for ASCII.** SQLite's `NOCASE` doesn't fold "É". The index now stores Python's `casefold()` of each name, and rebuilds itself if it finds an older layout.
+- **Two UI bugs.** Typing in a folder field threw an error, because React clears `event.currentTarget` once the handler returns. And the "Saved" message never showed, because the screen cleared it as soon as the saved settings came back.
+
+**Honest limits.** The container can't show the native window or the folder picker, and it can't watch a real vault that iCloud is syncing. Those stay on a short on-PC checklist before each phase gate.
+
+---
+
 ## 2026-12-15 — Phase 0 of the desktop app: a local server, a guarded API, and one home for visibility rules
 
 **Context.** The toolkit has grown to seven CLI tools and six Claude Code skills, all driven from a terminal. The next step is a Windows desktop app where the DM can chat with agents, review plans, and approve every change. Phase 0 is the foundation: an app that opens a window and edits campaign settings, plus the pieces every later phase leans on.

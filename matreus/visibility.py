@@ -68,9 +68,27 @@ def split_vault_only(body: str) -> tuple[str, str] | None:
     return body[:match.start()], body[match.start():]
 
 
+FRONT_MATTER_TAGS = re.compile(r"\A\ufeff?---\r?\n(.*?)\r?\n---", re.DOTALL)
+TAGS_KEY = re.compile(r"^(?:tags|tag)\s*:(.*?)(?=^\S|\Z)", re.MULTILINE | re.DOTALL | re.IGNORECASE)
+
+
 def is_wip(text: str) -> bool:
-    """True if the note is tagged #wip outside a comment: the DM isn't ready to show it."""
-    return WIP_TAG.search(strip_comments(text)) is not None
+    """True if the note is tagged #wip, inline (outside a comment) or in its frontmatter tags.
+
+    The frontmatter is read as plain text, not YAML, so a note whose YAML is
+    broken still counts as not ready if it says wip.
+
+    >>> is_wip("---\\ntags:\\n  - npc\\n  - wip\\n---\\nText.")
+    True
+    """
+    if WIP_TAG.search(strip_comments(text)) is not None:
+        return True
+    front = FRONT_MATTER_TAGS.match(text)
+    if front:
+        tags = TAGS_KEY.search(front.group(1))
+        if tags and re.search(r"(?<![\w-])#?wip(?![\w-])", tags.group(1), re.IGNORECASE):
+            return True
+    return False
 
 
 def has_placeholder(text: str) -> bool:

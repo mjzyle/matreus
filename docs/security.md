@@ -118,6 +118,9 @@ rest as the features that need them arrive.
 - The phase 0 gate: the sync tools run over the whole sample vault, and both the
   canary word in every secret and the leak check must come back clean, for the
   plans and for the files actually written.
+- A note the tools can't read safely (broken frontmatter, not UTF-8) is held
+  back with a reason, never published whole. `#wip` counts in frontmatter tags
+  too. `tests/test_messy_vault.py` covers these.
 - Limits: the leak check sees phrases of five words or more. A one-word secret
   (a hidden name in an infobox field) relies on the allowlist, which is why both
   exist.
@@ -136,6 +139,12 @@ rest as the features that need them arrive.
   `pyproject.toml`. The UI's npm dependencies are pinned to exact versions, with
   `package-lock.json` committed. A full Python lock file is still to do (see
   `docs/backlog.md`).
+- GitHub Actions are pinned to commit SHAs, not tags, so a moved tag can't
+  change what CI runs. The workflow's token is read-only (`contents: read`),
+  and checkout doesn't keep credentials.
+- The dev container downloads Node from nodejs.org and checks it against the
+  published SHA-256 before installing. Its user isn't root; `sudo` is allowed
+  for one command only (taking ownership of the `node_modules` volume).
 
 ## Security checklist for every change
 

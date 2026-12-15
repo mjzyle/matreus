@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import json
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -126,10 +128,21 @@ def find_vault_chapter(story_dir: Path, number: int) -> Path:
 
 
 def split_front_matter(text: str) -> tuple[dict, str]:
+    """(frontmatter, body). Frontmatter that isn't a mapping (empty, a bare string) counts as none.
+
+    Raises ValueError if the frontmatter can't be parsed, so a caller holds the
+    note back rather than guessing which part is public.
+    """
+    text = text.lstrip("\ufeff")   # a byte-order mark some Windows editors add
     match = FRONT_MATTER.match(text)
     if not match:
         return {}, text
-    return yaml.safe_load(match.group(1)) or {}, text[match.end():]
+    try:
+        front = yaml.safe_load(match.group(1))
+    except yaml.YAMLError as error:
+        problem = str(error).splitlines()[0]
+        raise ValueError(f"The note's frontmatter can't be read ({problem}). Fix it in Obsidian.") from None
+    return (front if isinstance(front, dict) else {}), text[match.end():]
 
 
 def strip_wikilinks(text: str) -> str:
@@ -250,7 +263,18 @@ def find_site_chapter(chapters_dir: Path, number: int) -> Path | None:
 
 
 def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    """A URL-safe name: "Élodie Brûlé" -> "elodie-brule".
+
+    Accents are dropped rather than the whole letter. A name with no Latin
+    letters or digits at all (東の塔) gets a short, stable code instead of an
+    empty slug, so it still has a page of its own.
+
+    >>> slugify("Salt & Smoke Inn"), slugify("Élodie Brûlé"), slugify("東の塔")
+    ('salt-smoke-inn', 'elodie-brule', 'page-7914d7f1')
+    """
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return slug or "page-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
 class IndentedDumper(yaml.SafeDumper):

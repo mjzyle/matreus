@@ -21,6 +21,8 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | `matreus/app/` | The desktop app's local server (`server.py`), window (`desktop.py`), and local settings. |
 | `ui/` | The desktop app's React + TypeScript UI (Vite). Builds into `matreus/app/static/` (git-ignored). |
 | `samples/sample-campaign/` | A made-up campaign (vault and bare site) for tests and demos. Config at `campaigns/sample-campaign/`. |
+| `.devcontainer/` | Dev container (Linux, Python, Node, headless Chromium) for development and CI. `check.sh` runs every check. |
+| `.github/workflows/ci.yml` | CI on every PR: the dev container, plus a Windows job. |
 | `docs/security.md` | Security reference: what lives where, threat model, controls, and a checklist for every change. |
 | `tests/` | pytest suite. |
 
@@ -30,6 +32,7 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
   - Setup: `py -3.10 -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"`
   - Tests: `.venv\Scripts\python -m pytest --doctest-modules matreus tests`
   - UI: `cd ui`, `npm install`, then `npm run build` (into `matreus/app/static/`), `npm test` (Vitest), `npm run typecheck`.
+  - Everything at once, in the dev container: `bash .devcontainer/check.sh` (strict: a skipped test fails). UI screenshots go to `test-artifacts/screenshots/`.
   - Desktop app: `.venv\Scripts\matreus-app`. Headless server: `.venv\Scripts\matreus-server --port 8765` (prints the URL and token), then `npm run dev` in `ui/` and open `http://localhost:5173/#token=<token>`.
 - **Design tools to be agent-friendly:** a typed library function that returns plain data, a CLI wrapper with a `--json` flag, non-zero exit codes on failure, and never destructive by default (no overwriting or deleting sources unless explicitly asked).
 
