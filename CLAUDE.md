@@ -45,6 +45,7 @@ A Windows desktop app over the same tools: FastAPI server on 127.0.0.1 (`matreus
 - **Visibility rules live in `matreus/visibility.py`.** New tools and agents use it, and anything published or staged goes through `require_no_leaks`, which fails closed.
 - **Every vault write is staged for the DM's approval**; the app's own files go in `%APPDATA%\Matreus` / `%LOCALAPPDATA%\Matreus` (`matreus/app/paths.py`), never in the vault or the repo.
 - **Check changes against `docs/security.md`** and its checklist.
+- **The look is "Elder Sky"** (dark only): palette and Mantine theme in `ui/src/theme.ts`, frames and stars in `ui/src/app.css`, ornaments in `ui/src/Ornaments.tsx`. Fonts are bundled `@fontsource` packages (OFL), because the CSP blocks outside fonts. Keep new art original CSS or SVG.
 
 ## Tools
 

@@ -1,6 +1,7 @@
 import { Alert, AppShell, Badge, Container, Group, Loader, Select, Tabs, Text, Title } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 
+import { Crest, KnotDivider } from "./Ornaments";
 import { createApi, type CampaignSettings, type CampaignSummary } from "./api";
 import { IndexPanel } from "./IndexPanel";
 import { SettingsPanel } from "./SettingsPanel";
@@ -39,12 +40,20 @@ export function App({ token }: { token: string | null }) {
   }
 
   return (
-    <AppShell header={{ height: 60 }} padding="md">
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Title order={3}>Matreus</Title>
+    <AppShell header={{ height: 72 }} padding="lg">
+      <AppShell.Header className="es-header">
+        <Group h="100%" px="lg" justify="space-between">
+          <Group gap="sm">
+            <Crest />
+            <Title order={3} className="es-wordmark">
+              Matreus
+            </Title>
+            <Text c="dimmed" className="es-tagline">
+              keeper of the campaign
+            </Text>
+          </Group>
           <Group>
-            {settings && !settings.ready && <Badge color="orange">Needs setup</Badge>}
+            {settings && !settings.ready && <Badge color="gold">Needs setup</Badge>}
             <Select
               aria-label="Campaign"
               w={280}
@@ -81,6 +90,7 @@ export function App({ token }: { token: string | null }) {
               </Tabs.Panel>
             </Tabs>
           )}
+          <KnotDivider />
         </Container>
       </AppShell.Main>
     </AppShell>

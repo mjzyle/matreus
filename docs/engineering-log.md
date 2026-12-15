@@ -6,6 +6,20 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — Elder Sky: a dark, starlit look for the DM's private workspace
+
+**Context.** Phase 0 shipped with Mantine's stock look (a purple accent and system fonts). The DM wanted something whimsical and fantastical, built only from assets that are free to use. Five directions were mocked up on real screens and compared on an iPad: parchment storybook, starlit night, cozy picture-book, and two blends of the first two.
+
+**Decision: "Elder Sky", dark only.** An indigo night sky with faint stars, panels framed in gilt with a carved bevel, gold for actions, and moon-teal for good news. Headings use Cinzel, body text Alegreya Sans, and flavor lines EB Garamond italic. The public wiki is parchment-colored. Giving the app a different palette was deliberate: it signals "this is the DM's side of the screen." Dropping light mode halves the styling work, and a dim room at the table is where the app gets used.
+
+**How it maps onto Mantine.** `ui/src/theme.ts` holds the palette as Mantine color tuples (a custom `dark` scale, plus `gold` and `moon`) and turns on `autoContrast`, so buttons get dark text on gold. Things a theme object can't express (the star field, the frames, the corner scrolls) are a few plain CSS classes in `app.css`. Mantine attaches them to every Card, Button, Tab, Input, and table header through `theme.components`. The screens themselves barely changed: three flavor lines got a class, and the stat tiles became plain `Paper`.
+
+**Decision: bundle the fonts.** The app's content security policy only loads fonts from the app itself, and it should work offline. The fonts come from `@fontsource` packages, pinned like every other UI dependency. All three are under the SIL Open Font License. The ornaments (stars, corner scrolls, compass-rose crest, knot divider) are CSS gradients and inline SVG drawn for this repo. There's no image file and nothing borrowed from any game's or publisher's styling.
+
+**Guarding readability.** Moody themes drift toward text that's too faint to read. A Vitest check computes WCAG contrast for every text color against the page and the panels, and for dark text on gold, and fails below 4.5:1.
+
+---
+
 ## 2026-12-15 — A dev container, CI on Linux and Windows, and the bugs they found on day one
 
 **Context.** Phase 0 was tested only in the session that built it. Nothing had clicked through the UI, and nothing had run on Windows, where the app ships. The DM also travels, so work has to be checkable without the DM's PC.

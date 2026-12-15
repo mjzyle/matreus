@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Group, List, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, Card, Group, List, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
 
 import type { Api, Attention, IndexStats } from "./api";
@@ -64,10 +64,10 @@ export function IndexPanel({ api, slug }: { api: Api; slug: string }) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Card withBorder>
-      <Text size="xl" fw={700}>{value}</Text>
+    <Paper radius="sm" p="md" className="es-stat">
+      <Text fz={34} fw={700} lh={1.1} className="es-stat-value">{value}</Text>
       <Text size="sm" c="dimmed">{label}</Text>
-    </Card>
+    </Paper>
   );
 }
 

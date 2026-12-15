@@ -62,7 +62,7 @@ function LocationsCard({ api, settings, onSaved }: Props) {
   return (
     <Card withBorder>
       <Title order={4}>Locations on this computer</Title>
-      <Text size="sm" c="dimmed" mb="sm">
+      <Text c="dimmed" mb="sm" className="es-flavor">
         Saved in the app's local settings, never in campaign.yaml or the repo.
       </Text>
       <Stack gap="xs">
@@ -92,7 +92,7 @@ function LocationsCard({ api, settings, onSaved }: Props) {
         <Button onClick={save} disabled={changed.length === 0}>
           Save locations
         </Button>
-        {status && <Text size="sm" c={status.ok ? "green" : "red"}>{status.text}</Text>}
+        {status && <Text size="sm" c={status.ok ? "moon" : "red"}>{status.text}</Text>}
       </Group>
     </Card>
   );
@@ -130,7 +130,7 @@ function RulebooksCard({ api, settings, onSaved }: Props) {
   return (
     <Card withBorder>
       <Title order={4}>Rulebooks</Title>
-      <Text size="sm" c="dimmed" mb="sm">
+      <Text c="dimmed" mb="sm" className="es-flavor">
         Which book and edition each kind of rule comes from. Cards and agents cite these.
       </Text>
       <Table>
@@ -184,7 +184,7 @@ function RulebooksCard({ api, settings, onSaved }: Props) {
       </Table>
       <Group mt="md">
         <Button onClick={save}>Save rulebooks</Button>
-        {status && <Text size="sm" c={status.ok ? "green" : "red"}>{status.text}</Text>}
+        {status && <Text size="sm" c={status.ok ? "moon" : "red"}>{status.text}</Text>}
       </Group>
     </Card>
   );
@@ -203,7 +203,7 @@ function DetailsCard({ settings }: { settings: CampaignSettings }) {
   return (
     <Card withBorder>
       <Title order={4}>Campaign structure</Title>
-      <Text size="sm" c="dimmed" mb="sm">
+      <Text c="dimmed" mb="sm" className="es-flavor">
         From campaign.yaml. Read-only here for now.
       </Text>
       <Table>
