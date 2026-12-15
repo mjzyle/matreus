@@ -33,7 +33,7 @@ She prayed to Selune.
 
 ## Story Notes
 
-- A secret about [[Thalorian]].
+- A hidden tie to [[Thalorian]].
 """
 
 
@@ -93,8 +93,8 @@ def test_plan_renders_page_and_never_leaks_held_back_content(campaign):
     assert front["portrait"] == {"src": "/assets/images/party/player-celeana.jpg", "alt": "Portrait of Celeana"}
     assert "grew up in the forest—alone." in body                  # S-001
     assert "### Later years\n\nShe prayed to Selûne." in body       # S-003; ### stays in the section
-    for secret in ("Robin", "Druidic", "Exploring", "Thalorian", "DM note"):
-        assert secret not in plan.new_text
+    for dm_only in ("Robin", "Druidic", "Exploring", "Thalorian", "DM note"):
+        assert dm_only not in plan.new_text
 
 
 def test_italic_first_line_is_the_summary(campaign):
@@ -193,7 +193,7 @@ def test_unknown_category_and_missing_note(campaign):
 
 def test_landing_note_becomes_the_category_page(campaign):
     (campaign.vault / "Party" / "Five Iron Legends.md").write_text(
-        "Five heroes--bound by fate.\n\n## Story Notes\n\nSecret.\n", encoding="utf-8",
+        "Five heroes--bound by fate.\n\n## Story Notes\n\nDM-only text.\n", encoding="utf-8",
     )
     plan = plan_page(campaign, "party", "five iron legends")
     assert plan.is_landing
@@ -209,7 +209,7 @@ def test_landing_note_becomes_the_category_page(campaign):
 
 
 def test_note_with_nothing_publishable_warns(campaign):
-    (campaign.vault / "Party" / "Naya.md").write_text("## Story Notes\n\nSecret.\n", encoding="utf-8")
+    (campaign.vault / "Party" / "Naya.md").write_text("## Story Notes\n\nDM-only text.\n", encoding="utf-8")
     plan = plan_page(campaign, "party", "Naya")
     assert any("Nothing to publish" in w for w in plan.warnings)
-    assert "Secret" not in plan.new_text
+    assert "DM-only" not in plan.new_text

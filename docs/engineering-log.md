@@ -30,6 +30,14 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — Two kinds of "secret"
+
+**Context.** The docs and code used "secret" for two unrelated things: story material players mustn't see yet (a twist below the Vault-only line) and credentials (an API key, the app's launch token). They have different risks and different guards. Leaking a twist spoils the game; leaking a token lets someone act as you. One word for both made it easy to read "no secrets in the repo" as covering both, when the guards for each are entirely separate.
+
+**Decision.** A short `docs/glossary.md` defines *DM-only content* (and a *spoiler leak* when it escapes) versus *credentials*, and asks that nobody write a bare "secret". The code follows it: the leak check is now `spoiler_leak_check` and `require_no_spoiler_leaks`, its report and error are `SpoilerLeakReport` and `SpoilerLeakCheckFailed`, and the note parts it compares are `dm_only_parts` and `player_visible_text`. Tests, fixtures, and `docs/security.md` use the same words. The vault's own markers (the Vault-only line, the Do-not-sync cut) keep their names, since they're the DM's syntax, not ours. Two kinds of "secret" stay: names that belong to other tools (Python's `secrets` module, GitHub's secret scanning) and in-world story text ("the sage is secretly a dragon").
+
+---
+
 ## 2026-12-15 — A dev container, CI on Linux and Windows, and the bugs they found on day one
 
 **Context.** Phase 0 was tested only in the session that built it. Nothing had clicked through the UI, and nothing had run on Windows, where the app ships. The DM also travels, so work has to be checkable without the DM's PC.
@@ -40,7 +48,7 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 **Decision: a Windows job alongside the container.** It checks out into a folder with a space in its name, uses Python 3.10 (the oldest supported), and runs the whole suite in strict mode. New tests cover folder names like the DM's: spaces, `&`, apostrophes, accents, a OneDrive-style parent, and paths past Windows' old 260-character limit. That last one expects long paths to work, and says so clearly (as an expected failure) on a machine where they're turned off.
 
-**Decision: a messy vault.** The sample vault is tidy; real ones aren't. New fixtures add broken and odd links, malformed or unclosed frontmatter, a byte-order mark and Windows line endings, accented and Japanese note names, duplicate names, a file that isn't UTF-8, and a 3,000-note vault. Every secret still carries the canary word, and none may leak.
+**Decision: a messy vault.** The sample vault is tidy; real ones aren't. New fixtures add broken and odd links, malformed or unclosed frontmatter, a byte-order mark and Windows line endings, accented and Japanese note names, duplicate names, a file that isn't UTF-8, and a 3,000-note vault. Every piece of DM-only content still carries the canary word, and none may leak.
 
 **What they found.** Five real bugs, all fixed in the same PR:
 
@@ -74,7 +82,7 @@ The token reaches the UI in the URL fragment (`#token=...`), which browsers neve
 
 **A first version of the leak check was too eager.** It cut phrases across line breaks, so a summary ending "...the bells of The Drowned Abbey." followed by a heading formed "of the drowned abbey the", which matched a line in a private note. Phrases now stop at sentence ends and line breaks.
 
-**A sample vault, so tests can use the real tools.** `samples/sample-campaign/` holds a small made-up campaign that follows the real vault's conventions: numbered chapter sections, date tags, a Do-not-sync cut, party notes with private fields, a `#wip` note, a note without a Vault-only line, and excluded folders. Every secret in it contains one made-up word. The phase 0 gate runs the chapter, party, and home-page syncs over the whole sample and checks every output for that word and with the leak check, for the plans and for the files written to disk. It also gives the app something to open on a fresh clone with no `.env`.
+**A sample vault, so tests can use the real tools.** `samples/sample-campaign/` holds a small made-up campaign that follows the real vault's conventions: numbered chapter sections, date tags, a Do-not-sync cut, party notes with DM-only fields, a `#wip` note, a note without a Vault-only line, and excluded folders. Every piece of DM-only content in it contains one made-up word. The phase 0 gate runs the chapter, party, and home-page syncs over the whole sample and checks every output for that word and with the leak check, for the plans and for the files written to disk. It also gives the app something to open on a fresh clone with no `.env`.
 
 **Decision: a vault index in SQLite, outside the vault.** Agents (phase 1) will ask "what links to this NPC?" without reading the whole vault. The index stores structure only (name, folder, tags including session dates, headings, links, markers), never note text, in the app's local data folder. A refresh re-reads only notes whose file changed, and a watchdog observer re-indexes a note when Obsidian (or iCloud, from the iPad) changes it. The vault stays the source of truth; the index can be deleted at any time.
 

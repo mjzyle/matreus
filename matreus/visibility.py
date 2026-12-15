@@ -1,19 +1,24 @@
 """What in a vault note may reach players, in one place.
 
+Terms (see docs/glossary.md): *DM-only content* is campaign material players
+mustn't see yet; letting it reach the site is a *spoiler leak*. This module is
+about story content only. Credentials (keys, tokens) are a separate concern,
+covered in docs/security.md.
+
 Every publishing tool and (from phase 1) every agent goes through this module,
 so a new tool can't quietly skip a rule. The markers the DM writes in Obsidian:
 
 - ``%% ... %%`` comments are never published.
 - ``%% Do not sync anything below this line %%`` cuts a chapter: the rest is DM-only.
-- ``%% Vault only ... %%`` splits a wiki note: above is public, below is private.
+- ``%% Vault only ... %%`` splits a wiki note: above is player-visible, below is DM-only.
   A linked page without this line is never published.
 - ``#wip`` on a note means it isn't ready for players. Links to it stay plain text.
 - ``#placeholder`` holds back the line, section, or detail it's in.
 - Whole folders (``exclude_dirs`` in campaign.yaml, e.g. Mechanics and Prep) never publish.
 - Wiki categories publish only the details and sections listed in campaign.yaml.
 
-The last line of defense is :func:`check_for_leaks`. It looks for text that
-appears only in the private parts of the source notes, and it fails closed: if
+The last line of defense is :func:`spoiler_leak_check`. It looks for text that
+appears only in the DM-only parts of the source notes, and it fails closed: if
 it can't run, the result says so and counts as a failure.
 
     >>> split_vault_only("Public intro.\\n%% Vault only: nothing below. %%\\nThe sage is a dragon.")
@@ -53,7 +58,7 @@ def strip_comments(text: str) -> str:
 
 
 def cut_chapter(body: str) -> str:
-    """A chapter's public text: cut at the Do-not-sync marker, then drop comments.
+    """A chapter's player-visible text: cut at the Do-not-sync marker, then drop comments.
 
     The cut comes first because the marker is a comment itself.
     """
@@ -61,7 +66,7 @@ def cut_chapter(body: str) -> str:
 
 
 def split_vault_only(body: str) -> tuple[str, str] | None:
-    """(public, private) split at the Vault-only line, or None if the note has no such line."""
+    """(player-visible, DM-only) split at the Vault-only line, or None if the note has no such line."""
     match = VAULT_ONLY.search(body)
     if match is None:
         return None
@@ -102,12 +107,12 @@ def is_excluded(relative_path: str, exclude_dirs: list[str]) -> bool:
     return any(path.startswith(folder.strip("/") + "/") for folder in exclude_dirs)
 
 
-def private_parts(text: str, allowed_sections: list[str] | None = None) -> list[str]:
+def dm_only_parts(text: str, allowed_sections: list[str] | None = None) -> list[str]:
     """The pieces of a note that must never reach the site.
 
     Comments, everything after a Do-not-sync or Vault-only marker, and, for a
     wiki category note (``allowed_sections`` given), every ``## `` section not
-    on the allowlist. A #wip note is private as a whole.
+    on the allowlist. A #wip note is DM-only as a whole.
     """
     text = text.replace("\r\n", "\n")
     if is_wip(text):
@@ -126,8 +131,8 @@ def private_parts(text: str, allowed_sections: list[str] | None = None) -> list[
     return parts
 
 
-def public_text(text: str, allowed_sections: list[str] | None = None) -> str:
-    """The parts of a note that :func:`private_parts` doesn't hold back (before the tools' finer rules)."""
+def player_visible_text(text: str, allowed_sections: list[str] | None = None) -> str:
+    """The parts of a note that :func:`dm_only_parts` doesn't hold back (before the tools' finer rules)."""
     text = text.replace("\r\n", "\n")
     if is_wip(text):
         return ""
@@ -155,7 +160,7 @@ def _sections(text: str) -> list[tuple[str, str]]:
     return sections
 
 
-# --- Leak check ------------------------------------------------------------
+# --- Spoiler leak check ------------------------------------------------------------
 
 # Phrases are compared as runs of this many words. Long enough that common
 # phrasing ("in the city of") doesn't trip it, short enough to catch a sentence.
@@ -165,11 +170,11 @@ SENTENCE_BREAK = re.compile(r"[.!?;\n]+")
 
 
 @dataclass
-class LeakReport:
-    """The result of a leak check. ``passed`` is True only if the check ran and found nothing."""
+class SpoilerLeakReport:
+    """The result of a spoiler leak check. ``passed`` is True only if the check ran and found nothing."""
     ran: bool
     passed: bool
-    leaks: list[str] = field(default_factory=list)  # private phrases found in the output
+    leaks: list[str] = field(default_factory=list)  # DM-only phrases found in the output
     error: str | None = None                        # why the check couldn't run
 
 
@@ -180,42 +185,42 @@ class SourceNote:
     allowed_sections: list[str] | None = None
 
 
-def check_for_leaks(output: str, sources: list[SourceNote]) -> LeakReport:
-    """Look for phrases that appear only in private parts of ``sources`` and also in ``output``.
+def spoiler_leak_check(output: str, sources: list[SourceNote]) -> SpoilerLeakReport:
+    """Look for phrases that appear only in DM-only parts of ``sources`` and also in ``output``.
 
-    A phrase that's in both a private and a public part of the notes (a name,
-    say) isn't counted: it's already public. Text shorter than a phrase (a
+    A phrase that's in both a DM-only and a player-visible part of the notes (a
+    name, say) isn't counted: players can already see it. Text shorter than a phrase (a
     one-word detail value) isn't checked here; the allowlist is the guard for
     those.
 
     Fails closed: any error becomes ``ran=False, passed=False``.
 
     >>> note = SourceNote("The sage lives in the hills.\\n%% Vault only %%\\nThe sage is secretly an ancient dragon.")
-    >>> check_for_leaks("The sage lives in the hills.", [note]).passed
+    >>> spoiler_leak_check("The sage lives in the hills.", [note]).passed
     True
-    >>> check_for_leaks("Rumor says the sage is secretly an ancient dragon.", [note]).leaks[0]
+    >>> spoiler_leak_check("Rumor says the sage is secretly an ancient dragon.", [note]).leaks[0]
     'the sage is secretly an'
     """
     try:
-        public_phrases: set[str] = set()
-        private_phrases: dict[str, None] = {}   # ordered set
+        visible_phrases: set[str] = set()
+        dm_only_phrases: dict[str, None] = {}   # ordered set
         for source in sources:
-            public_phrases.update(_phrases(public_text(source.text, source.allowed_sections)))
-            for part in private_parts(source.text, source.allowed_sections):
+            visible_phrases.update(_phrases(player_visible_text(source.text, source.allowed_sections)))
+            for part in dm_only_parts(source.text, source.allowed_sections):
                 for phrase in _phrases(part):
-                    private_phrases[phrase] = None
+                    dm_only_phrases[phrase] = None
         found = set(_phrases(output))
-        leaks = [phrase for phrase in private_phrases if phrase in found and phrase not in public_phrases]
-        return LeakReport(ran=True, passed=not leaks, leaks=leaks)
+        leaks = [phrase for phrase in dm_only_phrases if phrase in found and phrase not in visible_phrases]
+        return SpoilerLeakReport(ran=True, passed=not leaks, leaks=leaks)
     except Exception as error:  # noqa: BLE001 - any failure must block, never pass
-        return LeakReport(ran=False, passed=False, error=f"{type(error).__name__}: {error}")
+        return SpoilerLeakReport(ran=False, passed=False, error=f"{type(error).__name__}: {error}")
 
 
 def _phrases(text: str) -> list[str]:
     """Every run of PHRASE_WORDS words within one sentence or line, lowercased, in order.
 
     Phrases don't cross sentence ends or line breaks, so two unrelated lines
-    that happen to sit next to each other can't form a "private" phrase.
+    that happen to sit next to each other can't form a "DM-only" phrase.
     """
     phrases = []
     for sentence in SENTENCE_BREAK.split(text.lower()):
@@ -224,15 +229,15 @@ def _phrases(text: str) -> list[str]:
     return phrases
 
 
-class LeakCheckFailed(RuntimeError):
-    """Raised by :func:`require_no_leaks` when output can't be shown to be safe."""
+class SpoilerLeakCheckFailed(RuntimeError):
+    """Raised by :func:`require_no_spoiler_leaks` when output can't be shown to be safe."""
 
 
-def require_no_leaks(output: str, sources: list[SourceNote]) -> LeakReport:
-    """Run the leak check and raise unless it ran and passed."""
-    report = check_for_leaks(output, sources)
+def require_no_spoiler_leaks(output: str, sources: list[SourceNote]) -> SpoilerLeakReport:
+    """Run the spoiler leak check and raise unless it ran and passed."""
+    report = spoiler_leak_check(output, sources)
     if not report.ran:
-        raise LeakCheckFailed(f"Leak check could not run, so nothing was staged: {report.error}")
+        raise SpoilerLeakCheckFailed(f"Spoiler leak check could not run, so nothing was staged: {report.error}")
     if not report.passed:
-        raise LeakCheckFailed("Private text found in the output: " + "; ".join(report.leaks[:5]))
+        raise SpoilerLeakCheckFailed("DM-only text found in the output: " + "; ".join(report.leaks[:5]))
     return report

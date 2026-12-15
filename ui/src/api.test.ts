@@ -8,11 +8,11 @@ function fakeFetch(status: number, body: unknown) {
 describe("createApi", () => {
   it("sends the app token on every request", async () => {
     const fetchImpl = fakeFetch(200, { status: "ok" });
-    const api = createApi("secret-token", fetchImpl);
+    const api = createApi("test-token", fetchImpl);
     await api.get("/api/health");
     await api.put("/api/x", { a: 1 });
     for (const call of fetchImpl.mock.calls as unknown as [string, RequestInit][]) {
-      expect((call[1].headers as Record<string, string>)["X-Matreus-Token"]).toBe("secret-token");
+      expect((call[1].headers as Record<string, string>)["X-Matreus-Token"]).toBe("test-token");
     }
     const [, init] = fetchImpl.mock.calls[1] as unknown as [string, RequestInit];
     expect(init.body).toBe('{"a":1}');

@@ -33,7 +33,7 @@ Here is a second stanza,
 Short and true.
 
 ## DM Notes
-Secret: the dragon is a duck.
+DM only: the dragon is a duck.
 """
 
 

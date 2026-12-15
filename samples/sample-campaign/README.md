@@ -13,5 +13,6 @@ tool and every visibility rule has something to work on:
 - `Places/Regions/`, `Mechanics/`, `Prep/`: folders that are never published.
 - `Home.md`: status lines and a `## Site Footer`.
 
-Every secret below a cut line contains the word **Hushmark**, so a test can
-check that it never reaches the site.
+Every piece of DM-only content (below a cut line, in a section that isn't
+allowlisted, in a `#wip` note, or in a folder that's never published) contains
+the word **Hushmark**, so a test can check that it never reaches the site.

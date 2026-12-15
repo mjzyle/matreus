@@ -30,7 +30,7 @@ This wand has 7 charges. While holding it, you can expend 1 charge to cast *Faer
 ***Regaining Charges.*** The wand regains 1d6 + 1 expended charges daily at dawn.
 
 ## DM Notes
-%% secret %%
+%% DM note %%
 Made by [[Faustus]].
 """
 

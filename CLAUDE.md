@@ -17,13 +17,14 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | `docs/backlog.md` | Open toolkit work (campaign-content items go in the vault's `Backlog.md`). |
 | `campaigns/<campaign>/campaign.yaml` | Per-campaign config (committed). Names the env vars that hold local and account-specific values. |
 | `.env.example` | Committed template listing every env var the toolkit expects. |
-| `.env` | Git-ignored. Machine- and account-specific values (local paths, git remotes, future secrets). |
+| `.env` | Git-ignored. Machine- and account-specific values (local paths, git remotes, future credentials). |
 | `matreus/` | Python package: the toolkit's code. Each tool is a plain function plus a thin CLI. |
 | `matreus/app/` | The desktop app's local server (`server.py`), window (`desktop.py`), and local settings. |
 | `ui/` | The desktop app's React + TypeScript UI (Vite). Builds into `matreus/app/static/` (git-ignored). |
 | `samples/sample-campaign/` | A made-up campaign (vault and bare site) for tests and demos. Config at `campaigns/sample-campaign/`. |
 | `.devcontainer/` | Dev container (Linux, Python, Node, headless Chromium) for development and CI. `check.sh` runs every check. |
 | `.github/workflows/ci.yml` | CI on every PR: the dev container, plus a Windows job. |
+| `docs/glossary.md` | Terms: *DM-only content* and *spoilers* (story) vs *credentials* (keys, tokens). Don't write a bare "secret". |
 | `docs/security.md` | Security reference: what lives where, threat model, controls, and a checklist for every change. |
 | `tests/` | pytest suite. |
 
@@ -43,7 +44,8 @@ A Windows desktop app over the same tools: FastAPI server on 127.0.0.1 (`matreus
 
 - **The UI talks to Python only over HTTP** (`ui/src/api.ts`), never through pywebview's JS bridge. Native features go through `ui/src/native.ts` and the server. This keeps a later move to Tauri cheap.
 - **Every `/api` route is behind the per-launch token, Host, and Origin checks** (`LocalOnlyGuard`). Don't add routes outside `/api` that return data.
-- **Visibility rules live in `matreus/visibility.py`.** New tools and agents use it, and anything published or staged goes through `require_no_leaks`, which fails closed.
+- **Say *DM-only content* for story material players mustn't see, and *credentials* for keys and tokens** (`docs/glossary.md`). They have different risks and different guards.
+- **Visibility rules live in `matreus/visibility.py`.** New tools and agents use it, and anything published or staged goes through `require_no_spoiler_leaks`, which fails closed.
 - **Every vault write is staged for the DM's approval**; the app's own files go in `%APPDATA%\Matreus` / `%LOCALAPPDATA%\Matreus` (`matreus/app/paths.py`), never in the vault or the repo.
 - **Check changes against `docs/security.md`** and its checklist.
 - **The look is "Elder Sky"** (dark only): palette and Mantine theme in `ui/src/theme.ts`, frames and stars in `ui/src/app.css`, ornaments in `ui/src/Ornaments.tsx`. Fonts are bundled `@fontsource` packages (OFL), because the CSP blocks outside fonts. Keep new art original CSS or SVG.

@@ -1,4 +1,4 @@
-# Local environment (machine-specific paths, future secrets)
+# Local environment (machine-specific paths, future credentials such as API keys)
 .env
 .env.*
 !.env.example
