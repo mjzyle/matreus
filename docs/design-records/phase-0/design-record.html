@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matreus design record: Phase 0</title>
+<meta name="claude:search" content="A design record for phase 0 of the Matreus desktop app, a Dungeons and Dragons campaign toolkit. It shows an architecture diagram of the window, local API server, React UI, shared Python library, vault index and data stores, then describes each component and how they interact. Dark starlit styling with gold accents, like an engineering design doc or architecture decision record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@700&family=EB+Garamond:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121026;--panel:#201d3e;--card:#28244b;--ink:#ece6ff;--dim:#b8b0de;--head:#fff3d6;--line:#433d7c;--gilt:#d4a850;--gold:#f2c46d;--moon:#7fe3d2}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header.hero{background:radial-gradient(1200px 400px at 80% -10%,#2f2a5c 0,transparent 60%),radial-gradient(1.5px 1.5px at 12% 30%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 40% 70%,#fff6 50%,transparent 51%),radial-gradient(1.5px 1.5px at 70% 20%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 88% 60%,#fff5 50%,transparent 51%),#0c0a1c;border-bottom:1px solid var(--gilt)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Cinzel,Georgia,serif;color:var(--head);line-height:1.1;font-weight:700;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+h3{color:var(--gold);font-size:20px;margin:28px 0 10px}
+h4{color:var(--head);font-size:18px;margin:0 0 2px}
+.flav{font-family:"EB Garamond",Georgia,serif;font-style:italic;color:var(--dim);font-size:19px;margin:6px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;padding:0;list-style:none;color:var(--dim);font-size:15px}
+.meta b{color:var(--gold);font-weight:500}
+.lede{max-width:72ch;font-size:18px;margin:20px 0 0}
+nav.scroll{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:#0c0a1cee;border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--card);color:var(--gold);outline:none}
+.scroll{overflow-x:auto}
+section{border-bottom:1px solid var(--line)}
+section:nth-of-type(even){background:var(--panel)}
+.sub{color:var(--dim);max-width:72ch;margin:0 0 18px}
+figure{margin:0}
+.dia{overflow-x:auto;border:1px solid var(--gilt);border-radius:14px;background:#151330;padding:12px;-webkit-overflow-scrolling:touch}
+.dia svg{display:block;width:100%;min-width:860px;height:auto}
+figcaption{color:var(--dim);font-size:15px;margin-top:10px;max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;color:var(--dim);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:22px;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:inset 0 0 0 1px #0004}
+.card p{margin:8px 0 0}
+.files{font-size:14px;color:var(--gilt);margin-top:2px!important;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.talk{border-top:1px solid var(--line);padding-top:8px}
+.talk b,.cost b{color:var(--moon);font-weight:500}
+.note{color:var(--dim);font-size:15.5px}
+.layer{font-family:Cinzel,Georgia,serif;font-size:19px;letter-spacing:.02em}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:#0004;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 18px 14px}
+.flow h3{margin-top:14px}
+.flow ol{margin:0;padding-left:22px}
+.flow li{margin:6px 0}
+.flow li::marker{color:var(--gold);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{text-align:left;color:var(--gold);font-weight:500;border-bottom:1px solid var(--gilt);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+td:first-child{color:var(--head);overflow-wrap:anywhere}
+.decs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.dec{border-left:2px solid var(--gilt);padding:4px 0 4px 14px}
+.dec p{margin:4px 0 0}
+.cost{color:var(--dim);font-size:15.5px}
+ul.lim{padding-left:22px;max-width:80ch}
+ul.lim li{margin:8px 0}
+ul.lim li::marker{color:var(--gold)}
+.tmpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;padding:0;list-style:none;counter-reset:s}
+.tmpl li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tmpl b{color:var(--head)}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--gold)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+<h1>Matreus design record: Phase 0</h1>
+<p class="flav">Foundations: a window, a guarded local server, and one home for the rules about secrets.</p>
+<ul class="meta">
+<li><b>Recorded</b> 15 Dec 2026</li>
+<li><b>Code</b> PR 1, commit b4f4963</li>
+<li><b>Status</b> in review, not merged</li>
+<li><b>Previous record</b> none (baseline)</li>
+</ul>
+<p class="lede">Phase 0 adds a Windows desktop app on top of the existing CLI toolkit. A pywebview window shows a React UI, and the UI talks to a FastAPI server on 127.0.0.1 that only answers requests carrying a token made fresh at each launch. Today the app does two things: it sets up a campaign (folders and rulebook editions) and shows a live index of the Obsidian vault. The more important work sits underneath: a single <code>visibility.py</code> that defines what may reach players, a leak check that fails closed, a sample vault for testing, and CI on Linux and Windows. The app only reads the vault. Writing to the vault or the site is still done by the CLI tools.</p>
+</div></header>
+<nav class="scroll" aria-label="Sections">
+<a href="#architecture">Architecture</a><a href="#flows">Key flows</a><a href="#components">Components</a><a href="#data">Where data lives</a><a href="#decisions">Decisions</a><a href="#limits">Known limits</a><a href="#template">Next record</a>
+</nav>
+
+<section id="architecture" class="band"><div class="wrap">
+<h2>Architecture</h2>
+<p class="sub">Everything runs on the DM's PC. The only thing that leaves it is a git push to the public site, which the DM approves. On a narrow screen, swipe the diagram sideways or pinch to zoom.</p>
+<figure>
+<div class="dia"><svg viewBox="0 0 1160 780" role="img" aria-label="Phase 0 architecture: a pywebview window shows the React UI, which calls the local FastAPI server over HTTP with a per-launch token. The server uses the shared matreus package for config, settings, rulebooks and the vault index. The vault is only read by the app; the existing CLI tools write cards into the vault and pages into the site repo, which is published to GitHub Pages by hand." font-family="Alegreya Sans, Segoe UI, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a82c0"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2c46d"/></marker><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7fe3d2"/></marker></defs>
+<rect x="12" y="14" width="1136" height="668" rx="16" fill="#151330" fill-opacity=".55" stroke="#433d7c" stroke-width="1.5"/>
+<text x="28" y="38" fill="#fff3d6" font-size="13" font-weight="700">The DM's Windows PC (private)</text>
+<rect x="30" y="70" width="330" height="385" rx="12" fill="none" stroke="#d4a850" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="42" y="63" fill="#d4a850" font-size="12.5" font-weight="700">matreus-app: one Python process</text>
+<rect x="48" y="86" width="294" height="128" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="60" y="107" fill="#fff3d6" font-size="14" font-weight="700">pywebview window</text>
+<text x="60" y="124" fill="#b8b0de" font-size="12">Edge WebView2 · opens /#token=… (fragment)</text>
+<rect x="62" y="138" width="266" height="64" rx="8" fill="#322d63" stroke="#433d7c" stroke-width="1.5"/>
+<text x="74" y="159" fill="#fff3d6" font-size="14" font-weight="700">React UI  ·  Mantine  ·  Elder Sky</text>
+<text x="74" y="176" fill="#b8b0de" font-size="12">api.ts · native.ts · token.ts</text>
+<rect x="48" y="288" width="294" height="152" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="60" y="309" fill="#fff3d6" font-size="14" font-weight="700">FastAPI server (uvicorn)</text>
+<rect x="48" y="318" width="294" height="32" fill="#3a2f1a" stroke="#f2c46d" stroke-width="1.2"/>
+<text x="60" y="339" fill="#f2c46d" font-size="12.5" font-weight="700">LocalOnlyGuard: Host · Origin · token · CSP</text>
+<text x="60" y="368" fill="#b8b0de" font-size="12">127.0.0.1, random port, fresh token each launch</text>
+<text x="60" y="385" fill="#b8b0de" font-size="12">/api/campaigns · /locations · /rulebooks</text>
+<text x="60" y="402" fill="#b8b0de" font-size="12">/api/campaigns/…/index · /native/pick-folder</text>
+<text x="60" y="419" fill="#b8b0de" font-size="12">also serves the built UI (app/static)</text>
+<polyline points="110,202 110,286" fill="none" stroke="#f2c46d" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="118" y="236" fill="#b8b0de" font-size="11.5" text-anchor="start">HTTP /api + token</text>
+<polyline points="290,286 290,216" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="282" y="266" fill="#b8b0de" font-size="11.5" text-anchor="end">folder dialog</text>
+<rect x="392" y="70" width="280" height="592" rx="12" fill="none" stroke="#d4a850" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="404" y="63" fill="#d4a850" font-size="12.5" font-weight="700">matreus package (app and CLI share it)</text>
+<rect x="410" y="86" width="246" height="54" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="107" fill="#fff3d6" font-size="14" font-weight="700">config.py</text>
+<text x="422" y="124" fill="#b8b0de" font-size="12">campaign.yaml + env → CampaignConfig</text>
+<rect x="410" y="150" width="246" height="54" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="171" fill="#fff3d6" font-size="14" font-weight="700">rulebooks.py</text>
+<text x="422" y="188" fill="#b8b0de" font-size="12">book + edition per kind of rule</text>
+<rect x="410" y="214" width="246" height="54" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="235" fill="#fff3d6" font-size="14" font-weight="700">app/settings.py</text>
+<text x="422" y="252" fill="#b8b0de" font-size="12">LocalSettings · where paths come from</text>
+<rect x="410" y="278" width="246" height="70" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="299" fill="#fff3d6" font-size="14" font-weight="700">vault_index.py</text>
+<text x="422" y="316" fill="#b8b0de" font-size="12">SQLite: names, tags, links, markers</text>
+<text x="422" y="333" fill="#b8b0de" font-size="12">never note text</text>
+<rect x="410" y="364" width="246" height="54" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="385" fill="#fff3d6" font-size="14" font-weight="700">vault_watch.py</text>
+<text x="422" y="402" fill="#b8b0de" font-size="12">watchdog: re-index a changed note</text>
+<rect x="410" y="436" width="246" height="62" rx="8" fill="#183a37" stroke="#7fe3d2" stroke-width="1.8"/>
+<text x="422" y="457" fill="#7fe3d2" font-size="14" font-weight="700">visibility.py</text>
+<text x="422" y="474" fill="#b8b0de" font-size="12">publish rules + leak check</text>
+<text x="422" y="491" fill="#b8b0de" font-size="12">fails closed</text>
+<rect x="410" y="514" width="246" height="54" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="535" fill="#fff3d6" font-size="14" font-weight="700">item-card · shop · handout</text>
+<text x="422" y="552" fill="#b8b0de" font-size="12">→ render.py (headless Chromium)</text>
+<rect x="410" y="584" width="246" height="62" rx="8" fill="#28244b" stroke="#433d7c" stroke-width="1.5"/>
+<text x="422" y="605" fill="#fff3d6" font-size="14" font-weight="700">sync-chapter · sync-page · sync-home</text>
+<text x="422" y="622" fill="#b8b0de" font-size="12">plans by default, --write to apply</text>
+<polyline points="342,400 376,400 376,113" fill="none" stroke="#8a82c0" stroke-width="1.6"/>
+<polyline points="376,113 408,113" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="376,177 408,177" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="376,241 408,241" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="376,305 408,305" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<polyline points="530,364 530,350" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="540" y="360" fill="#b8b0de" font-size="11">updates</text>
+<polyline points="410,615 400,615 400,467 408,467" fill="none" stroke="#7fe3d2" stroke-width="1.6" marker-end="url(#m)"/>
+<rect x="722" y="86" width="226" height="104" rx="8" fill="#241f45" stroke="#433d7c" stroke-width="1.5"/>
+<text x="734" y="107" fill="#fff3d6" font-size="14" font-weight="700">campaign.yaml + .env</text>
+<text x="734" y="124" fill="#b8b0de" font-size="12">repo: campaigns/&lt;slug&gt;/</text>
+<text x="734" y="141" fill="#b8b0de" font-size="12">yaml holds env var names only</text>
+<text x="734" y="158" fill="#b8b0de" font-size="12">.env holds this PC&#x27;s paths</text>
+<rect x="722" y="214" width="226" height="54" rx="8" fill="#241f45" stroke="#433d7c" stroke-width="1.5"/>
+<text x="734" y="235" fill="#fff3d6" font-size="14" font-weight="700">settings.json</text>
+<text x="734" y="252" fill="#b8b0de" font-size="12">%APPDATA%\Matreus · paths per campaign</text>
+<rect x="722" y="280" width="226" height="44" rx="8" fill="#241f45" stroke="#433d7c" stroke-width="1.5"/>
+<text x="734" y="301" fill="#fff3d6" font-size="14" font-weight="700">&lt;slug&gt;.sqlite3</text>
+<text x="830" y="301" fill="#b8b0de" font-size="12">%LOCALAPPDATA%</text>
+<text x="830" y="316" fill="#b8b0de" font-size="12">cache, safe to delete</text>
+<rect x="722" y="602" width="226" height="58" rx="8" fill="#241f45" stroke="#433d7c" stroke-width="1.5"/>
+<text x="734" y="623" fill="#fff3d6" font-size="14" font-weight="700">Site repo clone (Jekyll)</text>
+<text x="734" y="640" fill="#b8b0de" font-size="12">docs/_chapters · _party · _wiki</text>
+<polyline points="656,113 720,113" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="688" y="107" fill="#b8b0de" font-size="11.5" text-anchor="middle">reads</text>
+<polyline points="656,177 720,177" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="688" y="171" fill="#b8b0de" font-size="11.5" text-anchor="middle">writes</text>
+<polyline points="656,241 720,241" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="688" y="235" fill="#b8b0de" font-size="11.5" text-anchor="middle">saves</text>
+<polyline points="656,296 720,296" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="986" y="280" width="150" height="350" rx="8" fill="#2b2140" stroke="#d4a850" stroke-width="1.8"/>
+<text x="998" y="301" fill="#fff3d6" font-size="14" font-weight="700">Obsidian vault</text>
+<text x="998" y="318" fill="#b8b0de" font-size="12">source of truth</text>
+<text x="998" y="335" fill="#b8b0de" font-size="12">synced by iCloud</text>
+<text x="998" y="352" fill="#b8b0de" font-size="12">with the DM&#x27;s iPad</text>
+<text x="998" y="380" fill="#b8b0de" font-size="12">The app only</text>
+<text x="998" y="396" fill="#b8b0de" font-size="12">reads it.</text>
+<text x="998" y="420" fill="#b8b0de" font-size="12">CLI tools write</text>
+<text x="998" y="436" fill="#b8b0de" font-size="12">to Mechanics/</text>
+<text x="998" y="452" fill="#b8b0de" font-size="12">and Prep/ only</text>
+<text x="998" y="468" fill="#b8b0de" font-size="12">with --write.</text>
+<polyline points="984,340 658,340" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="850" y="336" fill="#b8b0de" font-size="11.5" text-anchor="middle">reads notes (by mtime)</text>
+<polyline points="984,391 658,391" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="850" y="386" fill="#b8b0de" font-size="11.5" text-anchor="middle">file events</text>
+<polyline points="656,541 984,541" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="850" y="535" fill="#b8b0de" font-size="11.5" text-anchor="middle">--write cards, sheets, PDFs</text>
+<polyline points="984,596 658,596" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="850" y="591" fill="#b8b0de" font-size="11.5" text-anchor="middle">reads chapters + notes</text>
+<polyline points="656,640 720,640" fill="none" stroke="#8a82c0" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="688" y="634" fill="#b8b0de" font-size="11" text-anchor="middle">--write</text>
+<rect x="30" y="480" width="330" height="180" rx="8" fill="#1c1a38" stroke="#433d7c" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="42" y="501" fill="#fff3d6" font-size="14" font-weight="700">Dev and quality (not shipped)</text>
+<text x="42" y="518" fill="#b8b0de" font-size="12">samples/sample-campaign: a made-up vault + site</text>
+<text x="42" y="535" fill="#b8b0de" font-size="12">pytest: unit, leak gate, API, render, e2e</text>
+<text x="42" y="552" fill="#b8b0de" font-size="12">Playwright drives the real UI in Chromium</text>
+<text x="42" y="569" fill="#b8b0de" font-size="12">dev container = the CI Linux job</text>
+<text x="42" y="586" fill="#b8b0de" font-size="12">Windows CI job: Python 3.10, spaces in path</text>
+<rect x="722" y="712" width="414" height="52" rx="8" fill="#1c1a38" stroke="#f2c46d" stroke-width="1.6"/>
+<text x="734" y="733" fill="#fff3d6" font-size="14" font-weight="700">GitHub Pages wiki (public)</text>
+<text x="734" y="750" fill="#b8b0de" font-size="12">publish = git push from main, only with the DM&#x27;s approval</text>
+<polyline points="835,662 835,710" fill="none" stroke="#f2c46d" stroke-width="1.6" marker-end="url(#g)"/>
+</svg></div>
+<figcaption>The UI reaches Python only through the guarded HTTP API. The app reads the vault and writes only its own settings, its index cache, and rulebook choices in campaign.yaml. The older CLI tools, which share the same library, are still the only things that write cards into the vault or pages into the site repo.</figcaption>
+<div class="key"><span style="--c:var(--gold)">Crosses the security guard or goes public</span><span style="--c:var(--moon)">Uses the visibility rules</span><span style="--c:#8a82c0">Calls, reads or writes</span></div>
+</figure>
+</div></section>
+
+<section id="flows" class="band"><div class="wrap">
+<h2>Key flows</h2>
+<p class="sub">How the parts work together on the three things the app does today.</p>
+<div class="flows"><div class="flow"><h3>Launching the app</h3><ol><li><code>matreus-app</code> makes a token and binds 127.0.0.1 on a free port.</li><li>uvicorn starts on a background thread; desktop.py waits until it's up.</li><li>The window opens <code>/#token=…</code>. The guard lets the page itself load without a token.</li><li>token.ts moves the token into session storage and cleans the address bar.</li><li>The UI asks <code>/api/campaigns</code> and opens the last campaign used.</li></ol></div>
+<div class="flow"><h3>Saving a vault folder</h3><ol><li>The DM clicks Browse. native.ts posts to <code>/api/native/pick-folder</code>.</li><li>The server asks the window for a folder dialog and returns the path.</li><li>Save sends <code>PUT /api/campaigns/&lt;slug&gt;/locations</code>.</li><li>The server checks the name is declared and the folder exists, then writes settings.json.</li><li>It drops the cached index for that campaign and returns fresh settings, now marked ready.</li></ol></div>
+<div class="flow"><h3>Refreshing the vault index</h3><ol><li>The Vault index tab posts to <code>/index/refresh</code>.</li><li>The server builds the campaign's config and opens its VaultIndex, starting a watcher.</li><li>refresh() walks the vault, skipping .obsidian, .trash and zz folders.</li><li>Notes with a new mtime are parsed (tags, headings, links, visibility flags) and stored.</li><li>The UI shows the counts and the lists of notes that need attention.</li></ol></div></div>
+</div></section>
+
+<section id="components" class="band"><div class="wrap">
+<h2>Components</h2>
+<p class="sub">Each part of the system, grouped from the window down to the tests. Every card says what the part does, what it talks to, and one thing worth knowing about it.</p>
+<h3 class="layer">Shell</h3><div class="grid">
+<article class="card"><h4>pywebview window</h4><p class="files">matreus/app/desktop.py</p><p>The <code>matreus-app</code> entry point. It makes a fresh 32-byte token, binds a socket on 127.0.0.1 with a port the OS picks, starts uvicorn on a background thread, waits up to 15 seconds for it, then opens a 1280×840 window on <code>http://127.0.0.1:&lt;port&gt;/#token=…</code>. On Windows the window is Edge WebView2. It runs in private mode, so nothing is kept between launches. Closing the window stops the server.</p><p class="talk"><b>Interacts with.</b> Starts the server. Hands the token to the UI in the URL fragment. Lends the server its native file dialog through NativeBridge.</p><p class="note">The window is only a viewer. The UI never uses pywebview's JavaScript bridge, so moving to Tauri later means swapping this file and the installer, not the UI or the server.</p></article>
+</div>
+<h3 class="layer">Server</h3><div class="grid">
+<article class="card"><h4>FastAPI server</h4><p class="files">matreus/app/server.py</p><p>All app logic sits behind a small JSON API: list campaigns, read one campaign's settings, save folder locations, save rulebook choices, read and refresh the vault index, list notes that need attention, and open a folder picker. It also serves the built UI from <code>matreus/app/static</code>. <code>matreus-server</code> runs it without a window, for development (the Vite dev server proxies <code>/api</code> to port 8765) or as a future Tauri sidecar.</p><p class="talk"><b>Interacts with.</b> Called only by the React UI. Calls config, settings, rulebooks and the vault index. Keeps one VaultIndex and one VaultWatcher per campaign, and replaces them when the vault folder changes.</p><p class="note">The interactive /docs page is off, because it would load scripts from a CDN that the page's security policy blocks.</p></article>
+<article class="card"><h4>Launch token and LocalOnlyGuard</h4><p class="files">server.py · ui/src/token.ts</p><p>One ASGI middleware wraps the whole app, so a route added later is covered by default. It checks three things: the Host header must be this server (stops DNS rebinding), any Origin must be this server's own page (stops other web pages; there is no CORS), and every <code>/api</code> request must carry <code>X-Matreus-Token</code>, compared in constant time. Every response gets a strict CSP, <code>nosniff</code>, <code>no-referrer</code> and <code>no-store</code>.</p><p class="talk"><b>Interacts with.</b> token.ts reads the token from the fragment, keeps it in session storage so a reload works, and removes it from the address bar. api.ts adds it to every request.</p><p class="note">The token is never saved to disk and never accepted as a command-line argument, since other programs can read a process's command line. <code>MATREUS_SERVER_TOKEN</code> lets a parent process choose it.</p></article>
+<article class="card"><h4>NativeBridge</h4><p class="files">server.py · ui/src/native.ts</p><p>The one native feature so far: a folder picker. The UI posts to <code>/api/native/pick-folder</code>; the server asks the pywebview window for a folder dialog and returns the path. Headless, it answers 501 and the UI asks the DM to type the path.</p><p class="talk"><b>Interacts with.</b> UI → server → window. native.ts is the only UI file that knows native features exist.</p><p class="note">This costs an HTTP round trip where a direct call would do, in exchange for a UI that doesn't care which window shell hosts it.</p></article>
+</div>
+<h3 class="layer">UI</h3><div class="grid">
+<article class="card"><h4>React UI with Mantine</h4><p class="files">ui/src/</p><p>React 19 and TypeScript, built by Vite into the Python package. <code>App.tsx</code> picks a campaign (remembering the last one) and shows two tabs. <b>Campaign settings</b> (<code>SettingsPanel.tsx</code>) edits folder locations, with a Browse button and a note on where each value came from, and rulebook editions; it also lists the rest of the campaign's config read-only. <b>Vault index</b> (<code>IndexPanel.tsx</code>) shows note counts and lists notes tagged #wip, still #placeholder, or missing a Vault-only line. The tab stays disabled until the campaign's folders are set.</p><p class="talk"><b>Interacts with.</b> Talks only to the local server, through api.ts. Types in api.ts mirror the server's JSON.</p><p class="note">npm packages are pinned to exact versions with a lock file. Vitest covers the API client and the theme.</p></article>
+<article class="card"><h4>Elder Sky theme</h4><p class="files">ui/src/theme.ts · app.css · Ornaments.tsx</p><p>Dark only: indigo sky, gilt frames, gold for actions, moon-teal for good news. Cinzel, Alegreya Sans and EB Garamond are bundled from @fontsource (SIL Open Font License), because the CSP loads fonts only from the app. Stars, corner scrolls and the crest are CSS and inline SVG drawn for the repo.</p><p class="talk"><b>Interacts with.</b> Mantine's <code>theme.components</code> attaches the frame classes to every Card, Button, Tab, Input and table header, so the screens barely know the theme exists.</p><p class="note">A Vitest check computes WCAG contrast for every text color and fails below 4.5:1.</p></article>
+</div>
+<h3 class="layer">Core library</h3><div class="grid">
+<article class="card"><h4>Campaign config</h4><p class="files">matreus/config.py</p><p>Reads <code>campaigns/&lt;slug&gt;/campaign.yaml</code> and resolves its <code>*_env</code> keys into a typed <code>CampaignConfig</code>: vault, story folder, site repo, wiki categories, linked pages, home page, mechanics folders, handouts, rulebooks. Values come from the app's settings first, then the environment and <code>.env</code>. Only the bundled sample may use <code>default_path</code>.</p><p class="talk"><b>Interacts with.</b> Used by the server and by every CLI tool, so both read one config format.</p><p class="note"><code>campaign.yaml</code> is public and holds env var names, never paths.</p></article>
+<article class="card"><h4>Settings storage</h4><p class="files">matreus/app/settings.py · app/paths.py</p><p><code>LocalSettings</code> keeps per-campaign folder paths and the last campaign in <code>settings.json</code> under <code>%APPDATA%\Matreus</code>, keyed by the same env var names as <code>.env</code>. It's read on every call and saved atomically (temp file, then replace). <code>describe_locations</code> reports each location's value, source (app, .env, bundled sample, unset) and whether the folder exists. <code>paths.py</code> also places the index under <code>%LOCALAPPDATA%</code>; <code>MATREUS_HOME</code> moves both for tests and the dev container.</p><p class="talk"><b>Interacts with.</b> The server writes it when the DM saves locations. config.py reads it through the server's <code>env_for(slug)</code>.</p><p class="note">A saved location must be one the campaign declares, and a folder must be an existing absolute path.</p></article>
+<article class="card"><h4>Rulebooks</h4><p class="files">matreus/rulebooks.py</p><p>A book and edition per kind of rule (items, spells, monsters), each with an optional page-lookup file. Shadow of Dragons cites DMG 2024 for items and PHB/MM 2014 for spells and monsters. The older three-label form still loads.</p><p class="talk"><b>Interacts with.</b> The server's rulebook form saves through <code>save_rulebooks</code>, which writes <code>campaign.yaml</code> with ruamel.yaml so comments survive. config.py turns the choices into the labels and page lookups the card tools cite.</p><p class="note">Only known books and editions are accepted, and a page lookup must be a bare .yaml file name in the campaign folder, so the form can't point anywhere else.</p></article>
+<article class="card"><h4>Visibility rules and leak check</h4><p class="files">matreus/visibility.py</p><p>The single definition of what may reach players: <code>%% comments %%</code>, the Do-not-sync cut, the Vault-only split, <code>#wip</code> (inline or in frontmatter), <code>#placeholder</code>, excluded folders, and the per-category section allowlist. <code>check_for_leaks</code> breaks each source note's private parts into five-word phrases, within one sentence or line, and flags any that show up in the output without also being public somewhere. If it errors, it reports ran=False and passed=False.</p><p class="talk"><b>Interacts with.</b> The chapter, page, linked-page and home syncs import their markers and rules from here. The vault index uses it to flag notes. The phase 0 gate test runs the leak check over every sync output.</p><p class="note">One-word secrets (a hidden name in an infobox field) are below the phrase size; the allowlist guards those. See Known limits for where the leak check is wired in today.</p></article>
+<article class="card"><h4>Vault index and watcher</h4><p class="files">matreus/vault_index.py · vault_watch.py</p><p>A SQLite file per campaign holding each note's path, name, folder, tags (including session-date tags), headings, outgoing links and visibility flags, plus a links table for backlinks. <code>refresh()</code> re-reads only notes whose mtime changed. Lookups use Python's <code>casefold()</code>, so accented names match. A schema version bump rebuilds the cache. While the app is open, a watchdog observer re-indexes a note on create, change, move or delete.</p><p class="talk"><b>Interacts with.</b> The server's index routes call refresh, stats and the attention lists. Phase 1 agents will use search and backlinks.</p><p class="note">Stores structure, never note text. Lives outside the vault and the repo, and deleting it is always safe.</p></article>
+</div>
+<h3 class="layer">Existing tools (CLI)</h3><div class="grid">
+<article class="card"><h4>Card, shop and handout renderers</h4><p class="files">items.py · shops.py · handouts.py · render.py</p><p>Jinja2 HTML templates and YAML themes, rendered to PNG and PDF by headless Chromium through Playwright. <code>matreus-item-card</code> makes 1920×1080 item cards, <code>matreus-shop</code> makes player and DM one-sheets plus cards, and <code>matreus-handout</code> makes aged-parchment printouts.</p><p class="talk"><b>Interacts with.</b> Read item, shop and handout notes from the vault. Preview to a temp folder by default; <code>--write</code> saves into the vault next to the note. Cite rulebook pages through config.</p><p class="note">Not yet called from the app. They are driven by Claude Code skills today.</p></article>
+<article class="card"><h4>Chapter, wiki and home syncs</h4><p class="files">chapters.py · pages.py · linked.py · home.py · links.py · style.py</p><p>Turn vault notes into Jekyll pages: chapters (with images and style rules), wiki category pages such as the party, the notes a chapter links to (published at <code>/wiki/&lt;name&gt;/</code>), and the home page and footer. Each prints a plan or diff by default and writes only with <code>--write</code>.</p><p class="talk"><b>Interacts with.</b> Read the vault, apply visibility.py, write into the local site repo clone. Publishing is a separate git push the DM approves.</p><p class="note">Phase 0 changed them only to share visibility.py and to fix bugs the messy-vault tests found.</p></article>
+</div>
+<h3 class="layer">Dev and quality</h3><div class="grid">
+<article class="card"><h4>Sample campaign</h4><p class="files">samples/sample-campaign/ · campaigns/sample-campaign/</p><p>A small made-up campaign, The Lantern Road, with a vault and a site that follow the real conventions: numbered sections, date tags, a Do-not-sync cut, party notes with private fields, a #wip note, a note with no Vault-only line, and excluded folders. Every secret contains the canary word, so a leak is easy to spot.</p><p class="talk"><b>Interacts with.</b> Opens in the app on a fresh clone with no .env. The tests run the real sync tools over it.</p><p class="note">Its paths come from <code>default_path</code>, which is allowed only for this sample.</p></article>
+<article class="card"><h4>Tests</h4><p class="files">tests/ · ui/src/*.test.ts</p><p>About 140 pytest test functions (more once parametrized), plus doctests and 5 Vitest tests. Highlights: the phase 0 leak gate over the whole sample, API guard tests, messy-vault fixtures (broken frontmatter, BOM and CRLF, non-UTF-8, duplicate and accented names, a 3,000-note vault), Windows path tests (spaces, &amp;, long paths), and 6 Playwright end-to-end tests that start the real server and click through the built UI.</p><p class="talk"><b>Interacts with.</b> Use <code>MATREUS_HOME</code> and a copy of the sample, so they never touch a real profile or vault.</p><p class="note">With <code>MATREUS_STRICT=1</code>, a test that would skip for a missing browser or UI build fails instead.</p></article>
+<article class="card"><h4>Dev container and CI</h4><p class="files">.devcontainer/ · .github/workflows/ci.yml</p><p>The dev container builds on Microsoft's Playwright image (Python 3.12 and Chromium) and adds Node from nodejs.org, checked against its SHA-256. <code>check.sh</code> runs the UI type check, Vitest, the UI build and all of pytest. CI runs that in the container on Linux, and the same suite on a Windows runner with Python 3.10, checked out into a folder with a space in its name. Both upload UI screenshots.</p><p class="talk"><b>Interacts with.</b> The venv lives in /opt/venv and node_modules in a Docker volume, so a Windows checkout in the same folder isn't disturbed.</p><p class="note">Actions are pinned to commit SHAs. CI can't show the native window, the folder picker, or a vault that iCloud is syncing; those stay on an on-PC checklist before each phase gate.</p></article>
+</div>
+</div></section>
+
+<section id="data" class="band"><div class="wrap">
+<h2>Where data lives</h2>
+<p class="sub">Paths and secrets never go in the public repo. The app adds two new private locations, both outside the vault.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Where</th><th>What it holds</th><th>Who can see it</th></tr></thead><tbody><tr><td>matreus repo (public)</td><td>Code, UI, templates, themes, tests, campaign.yaml (env var names only), the sample campaign</td><td>Anyone</td></tr><tr><td>.env (repo folder, git-ignored)</td><td>This PC&#x27;s vault and site paths, for the CLI tools</td><td>DM only</td></tr><tr><td>%APPDATA%\Matreus\settings.json</td><td>Folder paths per campaign, last campaign opened</td><td>DM only</td></tr><tr><td>%LOCALAPPDATA%\Matreus\index\</td><td>One SQLite index per campaign; a cache, safe to delete</td><td>DM only</td></tr><tr><td>Obsidian vault</td><td>All notes, secrets and mechanics. Read by the app; CLI tools write only cards, sheets and handouts</td><td>DM only</td></tr><tr><td>Site repo clone</td><td>Pages the sync tools wrote, before they&#x27;re published</td><td>DM only until pushed</td></tr><tr><td>GitHub Pages</td><td>Only what the DM approved and pushed</td><td>Anyone</td></tr></tbody></table></div>
+</div></section>
+
+<section id="decisions" class="band"><div class="wrap">
+<h2>Decisions this phase</h2>
+<p class="sub">The choices that shape later phases, and what each one cost. The full reasoning is in <code>docs/engineering-log.md</code> and <code>docs/security.md</code>.</p>
+<div class="decs"><div class="dec"><h4>A Python server with a web UI, in a native window</h4><p>All logic in FastAPI; React talks to it only over HTTP; pywebview just shows the page.</p><p class="cost"><b>Cost.</b> A folder picker becomes an HTTP call. In return, a later move to Tauri touches only the shell.</p></div>
+<div class="dec"><h4>A local server is still a server</h4><p>Loopback only, a per-launch token, Host and Origin checks, a strict CSP, all in one middleware.</p><p class="cost"><b>Cost.</b> A little ceremony for headless dev: the Vite proxy has to present the server&#x27;s own Origin.</p></div>
+<div class="dec"><h4>One visibility module</h4><p>Every publishing rule defined once, plus a leak check that fails closed.</p><p class="cost"><b>Cost.</b> The sync tools now depend on a shared module; their 119 existing tests passed unchanged.</p></div>
+<div class="dec"><h4>The vault index is a cache outside the vault</h4><p>SQLite with structure only, refreshed by mtime and a file watcher.</p><p class="cost"><b>Cost.</b> Another moving part, but agents won&#x27;t have to read the whole vault, and deleting it is always safe.</p></div>
+<div class="dec"><h4>Machine paths in the app&#x27;s settings</h4><p>settings.json keyed by the same env var names as .env.</p><p class="cost"><b>Cost.</b> Two places a path can come from, so the UI shows which one won.</p></div>
+<div class="dec"><h4>Rulebooks chosen per kind of rule</h4><p>Book and edition for items, spells and monsters, edited with ruamel.yaml.</p><p class="cost"><b>Cost.</b> A second YAML library, needed to keep the file&#x27;s comments.</p></div>
+<div class="dec"><h4>Dark-only Elder Sky look</h4><p>A different room from the parchment-colored public wiki.</p><p class="cost"><b>Cost.</b> No light mode; a contrast test keeps text readable.</p></div>
+<div class="dec"><h4>Dev container plus a Windows CI job</h4><p>One environment for VS Code, cloud sessions and CI; Windows checks where the app ships.</p><p class="cost"><b>Cost.</b> Found five bugs on day one, and a sixth on CI&#x27;s first run (dependency ranges that quietly needed Python 3.11).</p></div></div>
+</div></section>
+
+<section id="limits" class="band"><div class="wrap">
+<h2>Known limits at the end of Phase 0</h2>
+<ul class="lim"><li>The leak check isn't called by the sync tools or the app yet. Today it runs in the phase 0 gate tests over every sync output; staging writes through <code>require_no_leaks</code> is meant to arrive with the agents.</li><li>The app can't run any tool yet: cards, shops, handouts and syncs are still CLI and Claude Code skills.</li><li>No chat, agents or WebSocket streaming. Those are phase 1.</li><li>No installer. The app starts from a dev install with <code>matreus-app</code>.</li><li>Python app dependencies are limited to their current major versions, not locked. A full lock file is in the backlog.</li><li>CI can't exercise the native window, the folder picker, or iCloud syncing the real vault. Those need a check on the DM's PC before the phase gate.</li></ul>
+</div></section>
+
+<section id="template" class="band"><div class="wrap">
+<h2>For the next record</h2>
+<p class="sub">Each phase gets one of these, with the same sections in the same order so the records can be compared side by side. From Phase 1 on, the summary also lists what changed since the last record, and the diagram marks new and changed parts.</p>
+<ol class="tmpl">
+<li><b>Header.</b> Phase, date, PR and commit, previous record.</li>
+<li><b>Summary.</b> What the phase added and what changed.</li>
+<li><b>Architecture.</b> One diagram of the whole system.</li>
+<li><b>Key flows.</b> Step by step, for what the app does.</li>
+<li><b>Components.</b> By layer: what, talks to, a note.</li>
+<li><b>Where data lives.</b> Locations and who can see them.</li>
+<li><b>Decisions.</b> The choice and its cost.</li>
+<li><b>Known limits.</b> What isn't built or wired yet.</li>
+</ol>
+<footer><p>Written from the code on the PR 1 branch. If the code and this record disagree, the code wins. Source: <code>docs/design-records/phase-0/</code> in the matreus repo.</p></footer>
+</div></section>
+</body>
+</html>
