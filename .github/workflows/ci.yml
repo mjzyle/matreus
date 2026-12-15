@@ -73,6 +73,7 @@ jobs:
 
       - name: Install
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           python -m venv .venv
           .venv\Scripts\python -m pip install --disable-pip-version-check -c .devcontainer/constraints.txt -e ".[dev]"
           .venv\Scripts\python -m playwright install chromium
@@ -80,6 +81,7 @@ jobs:
 
       - name: UI checks and build
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           npm run typecheck --prefix ui
           npm test --prefix ui
           npm run build --prefix ui

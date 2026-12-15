@@ -75,5 +75,5 @@ def browser_available() -> bool:
         with sync_playwright() as playwright:
             playwright.chromium.launch().close()
         return True
-    except PlaywrightError:
+    except Exception:  # noqa: BLE001 - a missing browser or broken driver both mean "can't render here"
         return False
