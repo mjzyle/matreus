@@ -12,7 +12,7 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 **Decision: one HTML page per phase, in `docs/design-records/`.** Each record has the same sections in the same order: header, summary, an architecture diagram, key flows, components by layer, where data lives, decisions with their costs, and known limits. A small Python script builds each page, and the diagram is hand-drawn SVG on a grid, so there's no diagram tool to install and the page reads well on an iPad. The next phase copies the folder and edits it.
 
-**Something writing it turned up.** The leak check in `visibility.py` isn't called by the sync tools or the app yet; today it runs only in the phase 0 gate tests. The Phase 0 record lists that under known limits, so it isn't mistaken for a guard that's already in the publishing path.
+**Something writing it turned up.** The spoiler leak check in `visibility.py` isn't called by the sync tools or the app yet; today it runs only in the phase 0 gate tests. The Phase 0 record lists that under known limits, so it isn't mistaken for a guard that's already in the publishing path.
 
 ---
 

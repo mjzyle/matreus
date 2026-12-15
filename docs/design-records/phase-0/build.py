@@ -54,10 +54,10 @@ COMPONENTS = [
    "A book and edition per kind of rule (items, spells, monsters), each with an optional page-lookup file. Shadow of Dragons cites DMG 2024 for items and PHB/MM 2014 for spells and monsters. The older three-label form still loads.",
    "The server's rulebook form saves through <code>save_rulebooks</code>, which writes <code>campaign.yaml</code> with ruamel.yaml so comments survive. config.py turns the choices into the labels and page lookups the card tools cite.",
    "Only known books and editions are accepted, and a page lookup must be a bare .yaml file name in the campaign folder, so the form can't point anywhere else."),
-  ("Visibility rules and leak check", "matreus/visibility.py",
-   "The single definition of what may reach players: <code>%% comments %%</code>, the Do-not-sync cut, the Vault-only split, <code>#wip</code> (inline or in frontmatter), <code>#placeholder</code>, excluded folders, and the per-category section allowlist. <code>check_for_leaks</code> breaks each source note's private parts into five-word phrases, within one sentence or line, and flags any that show up in the output without also being public somewhere. If it errors, it reports ran=False and passed=False.",
-   "The chapter, page, linked-page and home syncs import their markers and rules from here. The vault index uses it to flag notes. The phase 0 gate test runs the leak check over every sync output.",
-   "One-word secrets (a hidden name in an infobox field) are below the phrase size; the allowlist guards those. See Known limits for where the leak check is wired in today."),
+  ("Visibility rules and spoiler leak check", "matreus/visibility.py",
+   "The single definition of what may reach players: <code>%% comments %%</code>, the Do-not-sync cut, the Vault-only split, <code>#wip</code> (inline or in frontmatter), <code>#placeholder</code>, excluded folders, and the per-category section allowlist. <code>spoiler_leak_check</code> breaks each source note's DM-only parts (<code>dm_only_parts</code>) into five-word phrases, within one sentence or line, and flags any that show up in the output without also being player-visible somewhere (<code>player_visible_text</code>). If it errors, its <code>SpoilerLeakReport</code> says ran=False and passed=False; <code>require_no_spoiler_leaks</code> raises <code>SpoilerLeakCheckFailed</code> in both cases.",
+   "The chapter, page, linked-page and home syncs import their markers and rules from here. The vault index uses it to flag notes. The phase 0 gate test runs the spoiler leak check over every sync output.",
+   "One-word DM-only details (a hidden name in an infobox field) are below the phrase size; the allowlist guards those. See Known limits for where the spoiler leak check is wired in today."),
   ("Vault index and watcher", "matreus/vault_index.py · vault_watch.py",
    "A SQLite file per campaign holding each note's path, name, folder, tags (including session-date tags), headings, outgoing links and visibility flags, plus a links table for backlinks. <code>refresh()</code> re-reads only notes whose mtime changed. Lookups use Python's <code>casefold()</code>, so accented names match. A schema version bump rebuilds the cache. While the app is open, a watchdog observer re-indexes a note on create, change, move or delete.",
    "The server's index routes call refresh, stats and the attention lists. Phase 1 agents will use search and backlinks.",
@@ -75,11 +75,11 @@ COMPONENTS = [
  ]),
  ("Dev and quality", [
   ("Sample campaign", "samples/sample-campaign/ · campaigns/sample-campaign/",
-   "A small made-up campaign, The Lantern Road, with a vault and a site that follow the real conventions: numbered sections, date tags, a Do-not-sync cut, party notes with private fields, a #wip note, a note with no Vault-only line, and excluded folders. Every secret contains the canary word, so a leak is easy to spot.",
+   "A small made-up campaign, The Lantern Road, with a vault and a site that follow the real conventions: numbered sections, date tags, a Do-not-sync cut, party notes with DM-only fields, a #wip note, a note with no Vault-only line, and excluded folders. Every piece of DM-only content contains the canary word, so a spoiler leak is easy to spot.",
    "Opens in the app on a fresh clone with no .env. The tests run the real sync tools over it.",
    "Its paths come from <code>default_path</code>, which is allowed only for this sample."),
   ("Tests", "tests/ · ui/src/*.test.ts",
-   "About 140 pytest test functions (more once parametrized), plus doctests and 5 Vitest tests. Highlights: the phase 0 leak gate over the whole sample, API guard tests, messy-vault fixtures (broken frontmatter, BOM and CRLF, non-UTF-8, duplicate and accented names, a 3,000-note vault), Windows path tests (spaces, &amp;, long paths), and 6 Playwright end-to-end tests that start the real server and click through the built UI.",
+   "About 140 pytest test functions (more once parametrized), plus doctests and 5 Vitest tests. Highlights: the phase 0 spoiler leak gate over the whole sample, API guard tests, messy-vault fixtures (broken frontmatter, BOM and CRLF, non-UTF-8, duplicate and accented names, a 3,000-note vault), Windows path tests (spaces, &amp;, long paths), and 6 Playwright end-to-end tests that start the real server and click through the built UI.",
    "Use <code>MATREUS_HOME</code> and a copy of the sample, so they never touch a real profile or vault.",
    "With <code>MATREUS_STRICT=1</code>, a test that would skip for a missing browser or UI build fails instead."),
   ("Dev container and CI", ".devcontainer/ · .github/workflows/ci.yml",
@@ -118,7 +118,7 @@ DATA = [
  (".env (repo folder, git-ignored)", "This PC's vault and site paths, for the CLI tools", "DM only"),
  ("%APPDATA%\\Matreus\\settings.json", "Folder paths per campaign, last campaign opened", "DM only"),
  ("%LOCALAPPDATA%\\Matreus\\index\\", "One SQLite index per campaign; a cache, safe to delete", "DM only"),
- ("Obsidian vault", "All notes, secrets and mechanics. Read by the app; CLI tools write only cards, sheets and handouts", "DM only"),
+ ("Obsidian vault", "All notes, including DM-only content and mechanics. Read by the app; CLI tools write only cards, sheets and handouts", "DM only"),
  ("Site repo clone", "Pages the sync tools wrote, before they're published", "DM only until pushed"),
  ("GitHub Pages", "Only what the DM approved and pushed", "Anyone"),
 ]
@@ -126,7 +126,7 @@ DATA = [
 DECISIONS = [
  ("A Python server with a web UI, in a native window", "All logic in FastAPI; React talks to it only over HTTP; pywebview just shows the page.", "A folder picker becomes an HTTP call. In return, a later move to Tauri touches only the shell."),
  ("A local server is still a server", "Loopback only, a per-launch token, Host and Origin checks, a strict CSP, all in one middleware.", "A little ceremony for headless dev: the Vite proxy has to present the server's own Origin."),
- ("One visibility module", "Every publishing rule defined once, plus a leak check that fails closed.", "The sync tools now depend on a shared module; their 119 existing tests passed unchanged."),
+ ("One visibility module", "Every publishing rule defined once, plus a spoiler leak check that fails closed.", "The sync tools now depend on a shared module; their 119 existing tests passed unchanged."),
  ("The vault index is a cache outside the vault", "SQLite with structure only, refreshed by mtime and a file watcher.", "Another moving part, but agents won't have to read the whole vault, and deleting it is always safe."),
  ("Machine paths in the app's settings", "settings.json keyed by the same env var names as .env.", "Two places a path can come from, so the UI shows which one won."),
  ("Rulebooks chosen per kind of rule", "Book and edition for items, spells and monsters, edited with ruamel.yaml.", "A second YAML library, needed to keep the file's comments."),
@@ -135,7 +135,7 @@ DECISIONS = [
 ]
 
 LIMITS = [
- "The leak check isn't called by the sync tools or the app yet. Today it runs in the phase 0 gate tests over every sync output; staging writes through <code>require_no_leaks</code> is meant to arrive with the agents.",
+ "The spoiler leak check isn't called by the sync tools or the app yet. Today it runs in the phase 0 gate tests over every sync output; staging writes through <code>require_no_spoiler_leaks</code> is meant to arrive with the agents.",
  "The app can't run any tool yet: cards, shops, handouts and syncs are still CLI and Claude Code skills.",
  "No chat, agents or WebSocket streaming. Those are phase 1.",
  "No installer. The app starts from a dev install with <code>matreus-app</code>.",
@@ -241,18 +241,27 @@ footer{{color:var(--dim);font-size:14px}}
 <body>
 <header class="hero band"><div class="wrap">
 <h1>Matreus design record: Phase 0</h1>
-<p class="flav">Foundations: a window, a guarded local server, and one home for the rules about secrets.</p>
+<p class="flav">Foundations: a window, a guarded local server, and one home for the rules about what players may see.</p>
 <ul class="meta">
 <li><b>Recorded</b> 15 Dec 2026</li>
-<li><b>Code</b> PR 1, commit b4f4963</li>
+<li><b>Code</b> PR 1, commit 8b39222</li>
 <li><b>Status</b> in review, not merged</li>
 <li><b>Previous record</b> none (baseline)</li>
 </ul>
-<p class="lede">Phase 0 adds a Windows desktop app on top of the existing CLI toolkit. A pywebview window shows a React UI, and the UI talks to a FastAPI server on 127.0.0.1 that only answers requests carrying a token made fresh at each launch. Today the app does two things: it sets up a campaign (folders and rulebook editions) and shows a live index of the Obsidian vault. The more important work sits underneath: a single <code>visibility.py</code> that defines what may reach players, a leak check that fails closed, a sample vault for testing, and CI on Linux and Windows. The app only reads the vault. Writing to the vault or the site is still done by the CLI tools.</p>
+<p class="lede">Phase 0 adds a Windows desktop app on top of the existing CLI toolkit. A pywebview window shows a React UI, and the UI talks to a FastAPI server on 127.0.0.1 that only answers requests carrying a token made fresh at each launch. Today the app does two things: it sets up a campaign (folders and rulebook editions) and shows a live index of the Obsidian vault. The more important work sits underneath: a single <code>visibility.py</code> that defines what may reach players, a spoiler leak check that fails closed, a sample vault for testing, and CI on Linux and Windows. The app only reads the vault. Writing to the vault or the site is still done by the CLI tools.</p>
 </div></header>
 <nav class="scroll" aria-label="Sections">
-<a href="#architecture">Architecture</a><a href="#flows">Key flows</a><a href="#components">Components</a><a href="#data">Where data lives</a><a href="#decisions">Decisions</a><a href="#limits">Known limits</a><a href="#template">Next record</a>
+<a href="#terms">Terms</a><a href="#architecture">Architecture</a><a href="#flows">Key flows</a><a href="#components">Components</a><a href="#data">Where data lives</a><a href="#decisions">Decisions</a><a href="#limits">Known limits</a><a href="#template">Next record</a>
 </nav>
+
+<section id="terms" class="band"><div class="wrap">
+<h2>Terms</h2>
+<p class="sub">Two kinds of sensitive information, with different risks and different guards. This record uses the words in <code>docs/glossary.md</code> and never a bare "secret".</p>
+<div class="decs">
+<div class="dec"><h4>DM-only content</h4><p>Story material the players mustn't see yet, marked in the vault by the Vault-only line, the Do-not-sync cut, comments, #wip, #placeholder, excluded folders and the section allowlist. When it reaches something players can read, that's a <b>spoiler leak</b>.</p><p class="cost"><b>Guards.</b> visibility.py, the spoiler leak check, and the DM's approval at sync, commit and publish.</p></div>
+<div class="dec"><h4>Credentials</h4><p>Anything that grants access: API keys, tokens (including the app's per-launch token) and passwords. A leak has security and billing impact.</p><p class="cost"><b>Guards.</b> Never in code, config, logs or prompts; .env or Windows Credential Manager; secret scanning; constant-time comparison.</p></div>
+</div>
+</div></section>
 
 <section id="architecture" class="band"><div class="wrap">
 <h2>Architecture</h2>
@@ -278,7 +287,7 @@ footer{{color:var(--dim);font-size:14px}}
 
 <section id="data" class="band"><div class="wrap">
 <h2>Where data lives</h2>
-<p class="sub">Paths and secrets never go in the public repo. The app adds two new private locations, both outside the vault.</p>
+<p class="sub">Machine paths and credentials never go in the public repo. The app adds two new DM-only locations, both outside the vault.</p>
 {data_html()}
 </div></section>
 
@@ -299,6 +308,7 @@ footer{{color:var(--dim);font-size:14px}}
 <ol class="tmpl">
 <li><b>Header.</b> Phase, date, PR and commit, previous record.</li>
 <li><b>Summary.</b> What the phase added and what changed.</li>
+<li><b>Terms.</b> DM-only content and credentials, from the glossary.</li>
 <li><b>Architecture.</b> One diagram of the whole system.</li>
 <li><b>Key flows.</b> Step by step, for what the app does.</li>
 <li><b>Components.</b> By layer: what, talks to, a note.</li>

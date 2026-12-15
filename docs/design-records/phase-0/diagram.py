@@ -64,7 +64,7 @@ B=[("config.py",["campaign.yaml + env → CampaignConfig"],86),
 for t,s,y in B:
     h=70 if len(s)>1 else 54
     box(410,y,246,h,t,s)
-box(410,436,246,62,"visibility.py",["publish rules + leak check","fails closed"],fill="#183a37",stroke=MOON,sw=1.8,tcol=MOON)
+box(410,436,246,62,"visibility.py",["publish rules + spoiler leak","check (fails closed)"],fill="#183a37",stroke=MOON,sw=1.8,tcol=MOON)
 box(410,514,246,54,"item-card · shop · handout",["→ render.py (headless Chromium)"])
 box(410,584,246,62,"sync-chapter · sync-page · sync-home",["plans by default, --write to apply"])
 # bus from server
