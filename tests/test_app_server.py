@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pytest
@@ -89,7 +90,8 @@ def test_locations_are_saved_locally_not_in_the_repo(client, campaigns_dir, tmp_
     location = next(loc for loc in response.json()["locations"] if loc["env"] == "SAMPLE_CAMPAIGN_VAULT_PATH")
     assert location["source"] == "app" and location["value"] == str(vault)
     assert (campaigns_dir / "sample-campaign" / "campaign.yaml").read_text(encoding="utf-8") == before
-    assert str(vault) in (tmp_path / "settings.json").read_text(encoding="utf-8")
+    saved = json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))
+    assert saved["campaigns"]["sample-campaign"]["env"]["SAMPLE_CAMPAIGN_VAULT_PATH"] == str(vault)
 
 
 @pytest.mark.parametrize("values, message", [
