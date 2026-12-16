@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Personal mise overrides (mise.toml is shared)
+mise.local.toml
+
 # Python
 .venv/
 __pycache__/

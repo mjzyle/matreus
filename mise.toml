@@ -1,0 +1,17 @@
+# Tool versions for working on Matreus, installed by mise (https://mise.jdx.dev).
+# Setup and how mise's trust works: docs/setup.md.
+#
+# Keep this file to plain version strings and min_version. mise loads a file
+# like that without asking you to trust it, because it can't run code.
+#
+# These must match CI (.github/workflows/ci.yml) and the dev container
+# (.devcontainer/Dockerfile); tests/test_tool_versions.py checks that they do.
+
+# mise 2026.6.4 fixes CVE-2026-35533, a project config that could mark itself trusted.
+min_version = "2026.6.4"
+
+[tools]
+# The oldest Python the toolkit supports, and the one the Windows CI job uses.
+python = "3.10"
+# Same Node as the dev container and CI, for the UI build.
+node = "22.24.0"

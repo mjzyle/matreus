@@ -6,6 +6,18 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-16 — mise pins Python and Node on the dev machine
+
+**Context.** CI and the dev container each pinned their own Python and Node, but the DM's PC used whatever was installed (`py -3.10` by convention, and any Node). Phase 0 already caught one slip where the build machine's newer Python hid a broken minimum. The dev machine was the last place without a pin.
+
+**Decision: a `mise.toml` at the repo root.** It pins Python 3.10 (the oldest supported, matching the Windows CI job) and Node 22.24.0 (matching the dev container and CI). mise installs both on Windows with its built-in support, so there's no plugin to trust: Python comes as python-build-standalone builds and Node from nodejs.org. CI and the container keep their own installers rather than switching to mise; a small test reads all three files and fails if the versions drift apart.
+
+**Security.** A `mise.toml` can also set environment variables and run scripts, so mise asks you to *trust* a project's file before loading those parts. Ours holds only plain versions and a `min_version`, which mise loads without asking, and a test keeps it that way. `min_version = "2026.6.4"` refuses older mise releases, which have CVE-2026-35533: a project file could add itself to the trusted list and then run code. The fix that protects other repos is updating mise itself, so `docs/setup.md` covers that too.
+
+**Tradeoff.** Python 3.10 reached end of life in October 2026. It stays the pin because it's still the supported floor; raising the floor is a separate decision.
+
+---
+
 ## 2026-12-15 — A design record at the end of every phase
 
 **Context.** The engineering log records decisions one at a time, newest first. That's good for "why did we do this?", but it doesn't give a picture of the whole system at a point in time. The DM wanted one view of how the app fits together at the end of each phase, to keep a technical understanding as it grows and to see how the design changes.
