@@ -6,6 +6,16 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — A design record at the end of every phase
+
+**Context.** The engineering log records decisions one at a time, newest first. That's good for "why did we do this?", but it doesn't give a picture of the whole system at a point in time. The DM wanted one view of how the app fits together at the end of each phase, to keep a technical understanding as it grows and to see how the design changes.
+
+**Decision: one HTML page per phase, in `docs/design-records/`.** Each record has the same sections in the same order: header, summary, an architecture diagram, key flows, components by layer, where data lives, decisions with their costs, and known limits. A small Python script builds each page, and the diagram is hand-drawn SVG on a grid, so there's no diagram tool to install and the page reads well on an iPad. The next phase copies the folder and edits it.
+
+**Something writing it turned up.** The spoiler leak check in `visibility.py` isn't called by the sync tools or the app yet; today it runs only in the phase 0 gate tests. The Phase 0 record lists that under known limits, so it isn't mistaken for a guard that's already in the publishing path.
+
+---
+
 ## 2026-12-15 — Elder Sky: a dark, starlit look for the DM's private workspace
 
 **Context.** Phase 0 shipped with Mantine's stock look (a purple accent and system fonts). The DM wanted something whimsical and fantastical, built only from assets that are free to use. Five directions were mocked up on real screens and compared on an iPad: parchment storybook, starlit night, cozy picture-book, and two blends of the first two.
