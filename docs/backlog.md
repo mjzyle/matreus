@@ -2,6 +2,26 @@
 
 Open work on the Matreus toolkit itself. Campaign-content items (writing, fixes, what's ready to publish) live in the vault's `Backlog.md` instead.
 
+## Feature backlog
+
+Ideas for the desktop app while its design stays locked. Logging an idea here doesn't change the design or its phases; it just keeps the idea, and a note on where it could land, until we choose to pick it up.
+
+Each entry has four short parts:
+
+- **What:** the feature, in a sentence or two.
+- **Why:** the problem it solves.
+- **Fit:** where it lands on the roadmap in the app's design doc (0 Foundations, 1 Chat and agents, 2 Publish flow, 3 New prep tools, 4 Editor and polish, 5 Tauri shell). Either *Phase N*, with why it's cheap to do there, or *Future phase*, with why it doesn't fit any planned one.
+- **Status:** *idea*, *committed to Phase N* (agreed as part of that phase's work), or *done*, with the date.
+
+Newest entries go at the bottom.
+
+### Wire the spoiler leak check into the sync tools and the app
+
+- **What:** Run `spoiler_leak_check` on every sync tool's dry-run plan, so the CLI and `--json` output report it, and stage every agent write through `require_no_spoiler_leaks`, which fails closed.
+- **Why:** The check exists and is tested, but at the end of Phase 0 only the gate tests call it (the Phase 0 design record lists this under Known limits). A leak today is caught by the tests on the sample vault, not on the DM's real notes at the moment something is staged.
+- **Fit:** Phase 1 (Chat and agents). Phase 1 wraps the existing sync tools as agent tools, so every call already passes through one new layer, and the check goes in that layer once rather than tool by tool. Wiring it into the CLI dry runs at the same time means the app and the CLI report the same result.
+- **Status:** committed to Phase 1 (2026-12-16).
+
 ## Wiki: characters, lookup, and links
 
 Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
@@ -35,6 +55,6 @@ Phases and scope are in the app's design doc. Phase 0 (skeleton, settings, vault
 
 - [ ] **Python lock file** for the app's dependencies (pip-tools or uv), to go with the npm `package-lock.json`.
 - [ ] **WebSocket streaming** for agent progress, with the token checked on connect (phase 1, with the chat).
-- [ ] **Use the leak check in the sync tools' dry runs**, so the CLI reports it too, not just the app.
+- [ ] **Use the leak check in the sync tools and the app** (phase 1): see the feature backlog above.
 - [ ] **Confirm what usage info a Claude Pro sign-in reports** through the Agent SDK, since the 80% stop depends on it (start of phase 1).
 - [ ] **On-PC check before each phase gate:** the native window, the folder picker, and the real vault with iCloud syncing it. The container can't cover these.
