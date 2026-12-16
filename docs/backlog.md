@@ -21,9 +21,20 @@ Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
 
 ## Item cards and shops
 
-- [ ] **Choose source books per campaign.** Shadow of Dragons mixes editions: the 2024 (5.5e) DMG, with the 2014 (5e) PHB and Monster Manual. For now, that's recorded as labels under `rulebooks:` in `campaign.yaml`, and there's one PHB spell-page list (`spell-pages.yaml`). The tools should let a campaign pick each book and edition (e.g. a 2024 PHB, or Xanathar's for spells that aren't in the PHB), look up pages for the right edition, and cite whichever book a spell actually comes from.
+- [x] **Choose source books per campaign (first step, 2026-12-15).** `rulebooks:` in `campaign.yaml` now picks a book and edition for each kind of rule (items, spells, monsters), each with its own page lookup file, and the app's settings screen edits it. The old label form still loads.
+- [ ] **Cite the book a spell actually comes from.** One book per kind of rule still assumes every spell is in the PHB. Let a lookup name the book per spell (e.g. Xanathar's for spells that aren't in the PHB), and add non-core books to the catalog in `matreus/rulebooks.py`.
 - [x] **Shop one-sheets:** player and DM versions on US Letter landscape, built from shop notes in `Mechanics/Shops/` (`matreus-shop`, `make-shop` skill).
 - [ ] **Mundane prices by tier:** mundane stock needs a hand-typed price today. Store Normal prices once, as a price list in the vault, so the tool can apply the shop's tier the way it does for magic items. Buyback for mundane goods is currently 50% of the shop's price rather than of the item's normal value.
 - [ ] **Stock that doesn't fit:** sheets shrink their text to fit one page and refuse to save if it still doesn't. A long stock list should flow onto a second page instead.
 - [ ] **Read-only ledger parser** (`--json`), so agents can answer questions like "what does the party have attuned?"
 - [ ] **Print layout:** nine poker-size cards per US Letter page.
+
+## Desktop app
+
+Phases and scope are in the app's design doc. Phase 0 (skeleton, settings, vault index, shared visibility rules, dev container and CI) is done.
+
+- [ ] **Python lock file** for the app's dependencies (pip-tools or uv), to go with the npm `package-lock.json`.
+- [ ] **WebSocket streaming** for agent progress, with the token checked on connect (phase 1, with the chat).
+- [ ] **Use the leak check in the sync tools' dry runs**, so the CLI reports it too, not just the app.
+- [ ] **Confirm what usage info a Claude Pro sign-in reports** through the Agent SDK, since the 80% stop depends on it (start of phase 1).
+- [ ] **On-PC check before each phase gate:** the native window, the folder picker, and the real vault with iCloud syncing it. The container can't cover these.

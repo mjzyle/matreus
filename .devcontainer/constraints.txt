@@ -1,0 +1,3 @@
+# Versions the dev container must use, whatever pyproject.toml allows.
+# playwright must match the Playwright image in the Dockerfile.
+playwright==1.66.0

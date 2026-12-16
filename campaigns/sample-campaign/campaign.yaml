@@ -1,0 +1,72 @@
+# Campaign configuration: The Lantern Road (sample)
+# A small, made-up campaign bundled with the repo for trying Matreus and for
+# tests. Its vault and site are in samples/sample-campaign/, so it works on a
+# fresh clone with no .env. Set the env vars below to point it somewhere else.
+#
+# `default_path` (relative to the repo root) is only for this bundled sample.
+# Real campaigns keep their paths in .env or the app's local settings.
+
+name: The Lantern Road (sample)
+slug: sample-campaign
+
+sources:
+  obsidian_vault:
+    path_env: SAMPLE_CAMPAIGN_VAULT_PATH
+    default_path: samples/sample-campaign/vault
+    story_dir: Campaign Story
+
+publishing:
+  site_repo:
+    path_env: SAMPLE_CAMPAIGN_SITE_REPO_PATH
+    default_path: samples/sample-campaign/site
+    remote_env: SAMPLE_CAMPAIGN_SITE_REPO_REMOTE
+    generator: jekyll
+    chapters_dir: docs/_chapters
+    images_dir: docs/assets/images
+    images_url: /assets/images
+
+wiki:
+  party:
+    vault_dir: Party
+    site_dir: docs/_party
+    publish_details: [Race, Class, Background, Home]
+    publish_sections: [Backstory, Campaign Notes]
+    player_sections: [Backstory]
+    player_label: From the Player's Quill
+    ai_sections: [Campaign Notes]
+    ai_note: An AI-written summary, drawn from the story and wiki pages across this site.
+    landing_note: The Lantern Company
+    landing_file: docs/party.md
+
+linked_pages:
+  site_dir: docs/_wiki
+  url: /wiki
+  exclude_dirs: [Places/Regions, Mechanics, Prep, Templates]
+  ai_sections: [Campaign Notes]
+  ai_note: An AI-written summary, drawn from the story and wiki pages across this site.
+
+home:
+  note: Home.md
+  site_file: docs/index.markdown
+  footer_file: docs/_data/footer.yml
+
+mechanics:
+  items_dir: Mechanics/Items
+  art_dir: Mechanics/Items/art
+  cards_dir: Mechanics/Items/cards
+  shops_dir: Mechanics/Shops
+  ledger_note: Mechanics/Item Ledger.md
+
+rulebooks:
+  items:
+    book: DMG
+    edition: '2024'
+  spells:
+    book: PHB
+    edition: '2024'
+  monsters:
+    book: MM
+    edition: '2025'
+
+handouts:
+  dir: Prep

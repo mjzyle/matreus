@@ -1,0 +1,165 @@
+/*
+ * "Elder Sky" styling that Mantine's theme object can't express on its own:
+ * the starry page, gilt frames with a carved bevel, and the header band.
+ * Colors match ui/src/theme.ts. Every ornament here is CSS or inline SVG.
+ */
+
+:root {
+  --es-page: #121026;
+  --es-band: #0c0a1c;
+  --es-panel-top: #28244b;
+  --es-panel: #201d3e;
+  --es-well: #151330;
+  --es-line: #433d7c;
+  --es-gilt: #d4a850;
+  --es-gold: #f2c46d;
+  --es-heading: #fff3d6;
+  --es-moon: #7fe3d2;
+  --es-glow: rgba(140, 120, 255, 0.3);
+}
+
+/* A night sky from a few tiled points of light and two soft glows; no images. */
+body {
+  background-color: var(--es-page);
+  background-image:
+    radial-gradient(1.4px 1.4px at 40px 60px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 150px 20px, #cfc8ff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 230px 150px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 320px 100px, #cfc8ff 50%, transparent 51%),
+    radial-gradient(ellipse at 85% -10%, rgba(120, 100, 220, 0.3), transparent 55%),
+    radial-gradient(ellipse at 0% 110%, rgba(60, 170, 170, 0.16), transparent 50%);
+  background-size: 360px 210px, 360px 210px, 360px 210px, 360px 210px, 100% 100%, 100% 100%;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--es-heading);
+  letter-spacing: 0.06em;
+}
+
+.mono {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.85em;
+  word-break: break-all;
+}
+
+/* Flavor lines under panel titles. */
+.es-flavor {
+  font-family: "EB Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.05rem;
+}
+
+/* --- Header band ------------------------------------------------------- */
+
+.es-header {
+  background: var(--es-band);
+  border-bottom: 1px solid var(--es-gilt);
+  box-shadow: 0 3px 0 var(--es-band), 0 4px 0 var(--es-line);
+}
+
+.es-wordmark {
+  letter-spacing: 0.16em;
+}
+
+.es-tagline {
+  font-family: "EB Garamond", Georgia, serif;
+  font-style: italic;
+}
+
+/* --- Panels: gilt frame, carved bevel, scroll corners -------------------- */
+
+.es-panel {
+  position: relative;
+  overflow: visible;
+  background: linear-gradient(180deg, var(--es-panel-top), var(--es-panel));
+  border: 1px solid var(--es-gilt);
+  outline: 1px solid var(--es-line);
+  outline-offset: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 0 30px -8px var(--es-glow),
+    0 12px 24px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Two scroll corners at the top of each panel, drawn with an inline SVG mask
+   so they take the gilt color. */
+.es-panel::before,
+.es-panel::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  background: var(--es-gilt);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 23V9a6 6 0 0 1 6-6h14M8 23V13a5 5 0 0 1 5-5h10' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='8' r='2.2'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M3 23V9a6 6 0 0 1 6-6h14M8 23V13a5 5 0 0 1 5-5h10' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='8' cy='8' r='2.2'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.es-panel::before { left: -6px; }
+.es-panel::after { right: -6px; transform: scaleX(-1); }
+
+/* --- Tabs ---------------------------------------------------------------- */
+
+.es-tab {
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dark-2);
+}
+.es-tab[data-active] {
+  color: var(--es-heading);
+  background: var(--es-panel-top);
+  box-shadow: inset 0 2px 0 var(--es-gold);
+}
+
+/* --- Buttons, fields, tables ---------------------------------------------- */
+
+.es-button {
+  font-family: Cinzel, Georgia, serif;
+  letter-spacing: 0.08em;
+}
+.es-button[data-variant="filled"] {
+  background: linear-gradient(180deg, var(--es-heading), var(--es-gold) 40%);
+  border: 1px solid var(--es-gilt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 16px -2px rgba(242, 196, 109, 0.45);
+}
+.es-button[data-variant="filled"]:disabled,
+.es-button[data-variant="filled"][data-disabled] {
+  background: var(--es-well);
+  border-color: var(--es-line);
+  box-shadow: none;
+}
+.es-button[data-variant="default"] {
+  background: transparent;
+  border-color: var(--es-gilt);
+}
+
+.es-input {
+  background: var(--es-well);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.es-th {
+  font-family: Cinzel, Georgia, serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dark-2);
+  border-bottom-color: var(--es-gilt);
+}
+
+/* --- Vault index numbers ------------------------------------------------ */
+
+.es-stat {
+  background: var(--es-well);
+  border: 1px solid var(--es-line);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+.es-stat-value {
+  font-family: Cinzel, Georgia, serif;
+  color: var(--es-gold);
+  text-shadow: 0 0 12px rgba(242, 196, 109, 0.5);
+}

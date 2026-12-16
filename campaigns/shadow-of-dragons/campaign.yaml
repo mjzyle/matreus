@@ -80,17 +80,24 @@ mechanics:
   shops_dir: Mechanics/Shops
   ledger_note: Mechanics/Item Ledger.md
 
-# Rulebooks, as cited on item cards. This campaign mixes editions: the 2024
-# (5.5e) Dungeon Master's Guide, but the 2014 (5e) Player's Handbook and Monster
-# Manual. Item notes give their own DMG page (`page:`); spells mentioned on a
-# card are cited in the PHB below, with pages from spell_pages; creatures whose
-# stat blocks it names are cited in the MM, with pages from creature_pages.
+# Rulebooks: which book and edition each kind of rule comes from, as cited on
+# cards (matreus/rulebooks.py). This campaign mixes editions: magic items come
+# from the 2024 (5.5e) Dungeon Master's Guide, but spells and monsters from the
+# 2014 (5e) Player's Handbook and Monster Manual. Item notes give their own DMG
+# page (`page:`); `pages` names the lookup file (name -> page) for that book
+# and edition, relative to this folder. The app's settings screen edits this.
 rulebooks:
-  dmg: DMG 2024
-  phb: PHB 2014
-  mm: MM 2014
-  spell_pages: spell-pages.yaml        # relative to this folder
-  creature_pages: creature-pages.yaml
+  items:
+    book: DMG
+    edition: '2024'
+  spells:
+    book: PHB
+    edition: '2014'
+    pages: spell-pages.yaml
+  monsters:
+    book: MM
+    edition: '2014'
+    pages: creature-pages.yaml
 
 # Player handouts (poems, letters, maps with notes): one note per handout, rendered
 # next to it by matreus-handout. In Prep/ for now; the DM is still deciding where

@@ -19,7 +19,7 @@ Meet the [[Party/Heroes|heroes]] and visit the [tabletop](https://example.com).
    Vault only: nothing below this line is published.
    ---------------------------------------- %%
 
-A secret the players haven't learned.
+DM-only text the players haven't learned.
 """
 
 EXISTING_HOME = """---
@@ -62,7 +62,7 @@ def test_status_lines_become_a_table_with_chapter_links(campaign):
 
 def test_vault_only_text_comments_and_placeholders_are_never_published(campaign):
     plan = plan_home(campaign)
-    assert "secret" not in plan.new_text
+    assert "DM-only" not in plan.new_text
     assert "Update the status" not in plan.new_text
     assert "dragon" not in plan.new_text
     assert plan.held_back == ["status: Rumor (still marked #placeholder)"]

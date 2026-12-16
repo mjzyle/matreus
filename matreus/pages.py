@@ -55,15 +55,15 @@ from matreus.chapters import (
 from matreus.config import CampaignConfig, WikiCategory, load_campaign
 from matreus.images import optimize_image, web_filename
 from matreus.style import apply_style
+from matreus.visibility import PLACEHOLDER
 
 SECTION_HEADING = re.compile(r"^##\s+(.+?)\s*$")       # only `## `; `### ` stays inside a section
 DETAIL_LINE = re.compile(r"^>\s*([^:]+?)\s*:\s*(.*?)\s*$")
 WRAPPING_EMPHASIS = re.compile(r"^([*_])(.+)\1$")
 # An all-italic line, optionally followed by tags: `*A Wood Elf druid.* #placeholder`.
 # Tags are kept so the usual "inline tag will be published" warning still fires.
-# Draft text waiting for a rewrite is tagged #placeholder in the vault. A summary,
-# intro, or section containing the tag is held back until the tag is gone.
-PLACEHOLDER = re.compile(r"(?<![\w&/#])#placeholder\b")
+# Draft text waiting for a rewrite is tagged #placeholder in the vault (matreus.visibility).
+# A summary, intro, or section containing the tag is held back until the tag is gone.
 SUMMARY_LINE = re.compile(r"^(?:\*(?!\*)(.+?)\*|_(.+?)_)((?:\s+#[A-Za-z][\w/-]*)*)\s*$")
 
 

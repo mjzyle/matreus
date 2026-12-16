@@ -16,7 +16,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The desktop app. Each is limited to its current major version, so an
+# install can't silently jump to a breaking release. Lower bounds are the
+# newest releases that still support Python 3.10 (checked in CI on Windows).
+app = [
+    "fastapi>=0.162.5,<1",
+    "uvicorn>=0.54,<1",
+    "pywebview>=6.0,<7",
+    "watchdog>=6.0,<8",
+    "ruamel.yaml>=0.18,<0.20",
+]
 dev = [
+    "matreus[app]",
+    "httpx2>=2.14,<3",   # used by the FastAPI test client (2.15+ needs Python 3.11)
     "pytest>=8",
 ]
 
@@ -28,12 +40,14 @@ matreus-handout = "matreus.handouts:main"
 matreus-sync-chapter = "matreus.chapters:main"
 matreus-sync-page = "matreus.pages:main"
 matreus-sync-home = "matreus.home:main"
+matreus-app = "matreus.app.desktop:main"
+matreus-server = "matreus.app.server:main"
 
 [tool.setuptools.packages.find]
 include = ["matreus*"]
 
 [tool.setuptools.package-data]
-matreus = ["templates/*", "themes/*.yaml", "assets/fonts/*", "assets/placeholders/*", "assets/glyphs/*"]
+matreus = ["templates/*", "themes/*.yaml", "assets/fonts/*", "assets/placeholders/*", "assets/glyphs/*", "app/static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

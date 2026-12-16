@@ -6,6 +6,94 @@ Newest entries at the top. Each entry notes the context, the decision, and the r
 
 ---
 
+## 2026-12-15 — A design record at the end of every phase
+
+**Context.** The engineering log records decisions one at a time, newest first. That's good for "why did we do this?", but it doesn't give a picture of the whole system at a point in time. The DM wanted one view of how the app fits together at the end of each phase, to keep a technical understanding as it grows and to see how the design changes.
+
+**Decision: one HTML page per phase, in `docs/design-records/`.** Each record has the same sections in the same order: header, summary, an architecture diagram, key flows, components by layer, where data lives, decisions with their costs, and known limits. A small Python script builds each page, and the diagram is hand-drawn SVG on a grid, so there's no diagram tool to install and the page reads well on an iPad. The next phase copies the folder and edits it.
+
+**Something writing it turned up.** The spoiler leak check in `visibility.py` isn't called by the sync tools or the app yet; today it runs only in the phase 0 gate tests. The Phase 0 record lists that under known limits, so it isn't mistaken for a guard that's already in the publishing path.
+
+---
+
+## 2026-12-15 — Elder Sky: a dark, starlit look for the DM's private workspace
+
+**Context.** Phase 0 shipped with Mantine's stock look (a purple accent and system fonts). The DM wanted something whimsical and fantastical, built only from assets that are free to use. Five directions were mocked up on real screens and compared on an iPad: parchment storybook, starlit night, cozy picture-book, and two blends of the first two.
+
+**Decision: "Elder Sky", dark only.** An indigo night sky with faint stars, panels framed in gilt with a carved bevel, gold for actions, and moon-teal for good news. Headings use Cinzel, body text Alegreya Sans, and flavor lines EB Garamond italic. The public wiki is parchment-colored. Giving the app a different palette was deliberate: it signals "this is the DM's side of the screen." Dropping light mode halves the styling work, and a dim room at the table is where the app gets used.
+
+**How it maps onto Mantine.** `ui/src/theme.ts` holds the palette as Mantine color tuples (a custom `dark` scale, plus `gold` and `moon`) and turns on `autoContrast`, so buttons get dark text on gold. Things a theme object can't express (the star field, the frames, the corner scrolls) are a few plain CSS classes in `app.css`. Mantine attaches them to every Card, Button, Tab, Input, and table header through `theme.components`. The screens themselves barely changed: three flavor lines got a class, and the stat tiles became plain `Paper`.
+
+**Decision: bundle the fonts.** The app's content security policy only loads fonts from the app itself, and it should work offline. The fonts come from `@fontsource` packages, pinned like every other UI dependency. All three are under the SIL Open Font License. The ornaments (stars, corner scrolls, compass-rose crest, knot divider) are CSS gradients and inline SVG drawn for this repo. There's no image file and nothing borrowed from any game's or publisher's styling.
+
+**Guarding readability.** Moody themes drift toward text that's too faint to read. A Vitest check computes WCAG contrast for every text color against the page and the panels, and for dark text on gold, and fails below 4.5:1.
+
+---
+
+## 2026-12-15 — Two kinds of "secret"
+
+**Context.** The docs and code used "secret" for two unrelated things: story material players mustn't see yet (a twist below the Vault-only line) and credentials (an API key, the app's launch token). They have different risks and different guards. Leaking a twist spoils the game; leaking a token lets someone act as you. One word for both made it easy to read "no secrets in the repo" as covering both, when the guards for each are entirely separate.
+
+**Decision.** A short `docs/glossary.md` defines *DM-only content* (and a *spoiler leak* when it escapes) versus *credentials*, and asks that nobody write a bare "secret". The code follows it: the leak check is now `spoiler_leak_check` and `require_no_spoiler_leaks`, its report and error are `SpoilerLeakReport` and `SpoilerLeakCheckFailed`, and the note parts it compares are `dm_only_parts` and `player_visible_text`. Tests, fixtures, and `docs/security.md` use the same words. The vault's own markers (the Vault-only line, the Do-not-sync cut) keep their names, since they're the DM's syntax, not ours. Two kinds of "secret" stay: names that belong to other tools (Python's `secrets` module, GitHub's secret scanning) and in-world story text ("the sage is secretly a dragon").
+
+---
+
+## 2026-12-15 — A dev container, CI on Linux and Windows, and the bugs they found on day one
+
+**Context.** Phase 0 was tested only in the session that built it. Nothing had clicked through the UI, and nothing had run on Windows, where the app ships. The DM also travels, so work has to be checkable without the DM's PC.
+
+**Decision: one container for development and CI.** `.devcontainer/` builds on Microsoft's Playwright image, which already has Chromium and every library it needs, and adds Node from nodejs.org (checked against its SHA-256). VS Code, cloud sessions, and GitHub Actions open the same environment. Two details keep it friendly to a Windows checkout: the Python environment lives in `/opt/venv`, and `ui/node_modules` lives in a Docker volume, so neither overwrites the Windows copies in a shared folder. `check.sh` runs everything with `MATREUS_STRICT=1`, which turns any skipped test into a failure. The render tests used to skip quietly on machines without Chromium; in the container, a skip means something broke.
+
+**Decision: end-to-end tests in Python, not a second test runner.** The UI tests use Playwright from pytest, the same library the card renderer already uses. Each one starts the real server on a free port, opens the built UI in headless Chromium against a copy of the sample campaign, clicks through a task, fails on any browser console error, and saves a screenshot.
+
+**Decision: a Windows job alongside the container.** It checks out into a folder with a space in its name, uses Python 3.10 (the oldest supported), and runs the whole suite in strict mode. New tests cover folder names like the DM's: spaces, `&`, apostrophes, accents, a OneDrive-style parent, and paths past Windows' old 260-character limit. That last one expects long paths to work, and says so clearly (as an expected failure) on a machine where they're turned off.
+
+**Decision: a messy vault.** The sample vault is tidy; real ones aren't. New fixtures add broken and odd links, malformed or unclosed frontmatter, a byte-order mark and Windows line endings, accented and Japanese note names, duplicate names, a file that isn't UTF-8, and a 3,000-note vault. Every piece of DM-only content still carries the canary word, and none may leak.
+
+**What they found.** Five real bugs, all fixed in the same PR:
+
+- **A note tagged `wip` in its frontmatter would have been published.** Obsidian treats frontmatter tags as tags; the check only looked for an inline `#wip`. It now reads the frontmatter as plain text, so even a note whose YAML is broken counts as not ready.
+- **One linked note with broken frontmatter crashed the whole chapter sync.** It's now held back with a clear reason, and the rest of the chapter syncs.
+- **Accented and non-Latin names made bad URLs.** "Élodie Brûlé" became `lodie-br-l`, and 東の塔 became an empty slug. Accents are now dropped rather than whole letters, and a name with no Latin letters gets a short, stable code.
+- **Index lookups were case-insensitive only for ASCII.** SQLite's `NOCASE` doesn't fold "É". The index now stores Python's `casefold()` of each name, and rebuilds itself if it finds an older layout.
+- **Two UI bugs.** Typing in a folder field threw an error, because React clears `event.currentTarget` once the handler returns. And the "Saved" message never showed, because the screen cleared it as soon as the saved settings came back.
+
+**And CI found one more on its first run.** The Windows job uses Python 3.10, the oldest version the toolkit supports, and the install failed: the newest FastAPI, uvicorn, watchdog, and httpx2 now need Python 3.11. The app's dependencies had been pinned to whatever was newest on the build machine, which runs 3.13. Each range now starts at the newest release that still supports 3.10. Pinning "compatible with the latest" quietly raised the minimum Python version, which is exactly the kind of slip a second platform in CI is there to catch.
+
+**Honest limits.** The container can't show the native window or the folder picker, and it can't watch a real vault that iCloud is syncing. Those stay on a short on-PC checklist before each phase gate.
+
+---
+
+## 2026-12-15 — Phase 0 of the desktop app: a local server, a guarded API, and one home for visibility rules
+
+**Context.** The toolkit has grown to seven CLI tools and six Claude Code skills, all driven from a terminal. The next step is a Windows desktop app where the DM can chat with agents, review plans, and approve every change. Phase 0 is the foundation: an app that opens a window and edits campaign settings, plus the pieces every later phase leans on.
+
+**Decision: a Python server with a web UI, in a native window.** A FastAPI server holds all the logic. A React + TypeScript UI (Vite, Mantine) talks to it only over HTTP at 127.0.0.1. pywebview shows that UI in a window using Edge WebView2, the same engine Tauri uses on Windows. The rule that matters: the UI never calls Python through pywebview's JavaScript bridge. Native features (just a folder picker so far) go through the server, behind one small `native.ts` module. That keeps a later move to Tauri down to swapping the window and the installer, not rewriting the UI or the server. The cost is a little ceremony: a folder picker is an HTTP call that asks the window, rather than a direct function call.
+
+**Security: a local server is still a server.** Anything on the PC can open a connection to 127.0.0.1, and so can a web page in the DM's browser. So the API has three guards, all in one middleware so new routes are covered by default:
+
+- a random token made at each launch, required on every `/api` request and compared in constant time;
+- a Host check, which stops DNS rebinding (a hostile domain made to resolve to 127.0.0.1);
+- an Origin check, with no CORS, so other web pages can't call in.
+
+The token reaches the UI in the URL fragment (`#token=...`), which browsers never send to a server. `matreus-server` won't take the token as a command-line argument, since other programs can read a process's command line. Details are in the new `docs/security.md`.
+
+**Decision: one `visibility.py`.** The rules for what may reach players lived in three sync modules. They're now defined once (comments, Do-not-sync, Vault-only, `#wip`, `#placeholder`, excluded folders, the section allowlist), and the sync tools import them. Behaviour is unchanged: the existing 119 tests pass untouched. The new piece is a **leak check**: it compares an output with the private parts of its source notes, five words at a time, and flags any private phrase that isn't also public somewhere. It fails closed: if it errors, the report says it didn't run, and that counts as a failure.
+
+**A first version of the leak check was too eager.** It cut phrases across line breaks, so a summary ending "...the bells of The Drowned Abbey." followed by a heading formed "of the drowned abbey the", which matched a line in a private note. Phrases now stop at sentence ends and line breaks.
+
+**A sample vault, so tests can use the real tools.** `samples/sample-campaign/` holds a small made-up campaign that follows the real vault's conventions: numbered chapter sections, date tags, a Do-not-sync cut, party notes with DM-only fields, a `#wip` note, a note without a Vault-only line, and excluded folders. Every piece of DM-only content in it contains one made-up word. The phase 0 gate runs the chapter, party, and home-page syncs over the whole sample and checks every output for that word and with the leak check, for the plans and for the files written to disk. It also gives the app something to open on a fresh clone with no `.env`.
+
+**Decision: a vault index in SQLite, outside the vault.** Agents (phase 1) will ask "what links to this NPC?" without reading the whole vault. The index stores structure only (name, folder, tags including session dates, headings, links, markers), never note text, in the app's local data folder. A refresh re-reads only notes whose file changed, and a watchdog observer re-indexes a note when Obsidian (or iCloud, from the iPad) changes it. The vault stays the source of truth; the index can be deleted at any time.
+
+**Decision: rulebooks are chosen per kind of rule.** `rulebooks:` in `campaign.yaml` used to be three labels ("DMG 2024"). It's now a book and edition for each kind of rule (items, spells, monsters), each with an optional page lookup file. The old form still loads, and Shadow of Dragons cites exactly the same books as before. The settings screen edits it with `ruamel.yaml`, which keeps the file's comments, unlike PyYAML. Only known books and editions are accepted, and page lookups must be a bare file name in the campaign folder.
+
+**Machine paths in the app's settings, not the repo.** The settings screen saves folder paths per campaign in `%APPDATA%\Matreus\settings.json`, keyed by the same env var names `.env` uses. `load_campaign` reads the app's values first, then `.env`, so the CLI tools and the app share one config format.
+
+**Left for later.** WebSocket streaming arrives with the chat in phase 1. Python dependencies for the app are limited to their current major versions, and the UI's npm packages to exact versions with a lock file; a full Python lock file is in the backlog.
+
+---
+
 ## 2026-11-07 — Pages you can only reach from the story
 
 **Context.** Chapters in the vault link the first mention of every character and place: `[[Matreus]]`, `[[Helmmar]]`. On the site, all of those flattened to plain text, because none of those pages were published. The first plan was a full Characters and Places section with menus and landing pages. It stalled on how much had to be decided at once: which notes were ready, how to group about thirty NPCs, and what to do with regions and dungeon notes. So the scope came down to one question: what does a reader need when they click a name in Chapter VI?

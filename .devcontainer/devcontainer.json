@@ -1,0 +1,25 @@
+{
+  // Matreus dev container: back end, UI build, headless Chromium, and the
+  // sample vault. Opens the same way in VS Code, cloud sessions, and CI.
+  // See .devcontainer/README.md.
+  "name": "Matreus",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "pwuser",
+  "containerEnv": {
+    // App settings and the vault index go in a scratch folder, not a real profile.
+    "MATREUS_HOME": "/tmp/matreus-home"
+  },
+  "mounts": [
+    // Linux node_modules in a volume, so it never mixes with a Windows copy in ui/node_modules.
+    "source=matreus-ui-node-modules,target=${containerWorkspaceFolder}/ui/node_modules,type=volume"
+  ],
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  // The UI dev server and a headless matreus-server for trying the UI in a browser.
+  "forwardPorts": [5173, 8765],
+  "customizations": {
+    "vscode": {
+      "settings": { "python.defaultInterpreterPath": "/opt/venv/bin/python" },
+      "extensions": ["ms-python.python", "dbaeumer.vscode-eslint"]
+    }
+  }
+}

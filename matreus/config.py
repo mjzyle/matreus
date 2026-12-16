@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 from dotenv import load_dotenv
+
+from matreus.rulebooks import parse_rulebooks
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGNS_DIR = REPO_ROOT / "campaigns"
@@ -86,16 +89,34 @@ class CampaignConfig:
     linked_pages: LinkedPages | None = None
 
 
-def load_campaign(slug: str = DEFAULT_CAMPAIGN) -> CampaignConfig:
-    """Read campaigns/<slug>/campaign.yaml and resolve its `*_env` paths from .env."""
+def list_campaigns(campaigns_dir: Path = CAMPAIGNS_DIR) -> list[str]:
+    """Slugs of every campaign with a campaign.yaml, sorted."""
+    return sorted(path.parent.name for path in campaigns_dir.glob("*/campaign.yaml"))
+
+
+def read_campaign_yaml(slug: str, campaigns_dir: Path = CAMPAIGNS_DIR) -> dict:
+    """The raw campaign.yaml, without resolving any paths. Raises FileNotFoundError for an unknown slug."""
+    if slug not in list_campaigns(campaigns_dir):
+        raise FileNotFoundError(f"No campaign named '{slug}' in {campaigns_dir.name}/")
+    return yaml.safe_load((campaigns_dir / slug / "campaign.yaml").read_text(encoding="utf-8")) or {}
+
+
+def load_campaign(
+    slug: str = DEFAULT_CAMPAIGN, env: Mapping[str, str] | None = None, campaigns_dir: Path = CAMPAIGNS_DIR,
+) -> CampaignConfig:
+    """Read campaigns/<slug>/campaign.yaml and resolve its `*_env` paths.
+
+    Values come from `env` first (the desktop app's local settings), then the
+    process environment and .env (the CLI tools).
+    """
     load_dotenv(REPO_ROOT / ".env")
-    campaign_dir = CAMPAIGNS_DIR / slug
-    data = yaml.safe_load((campaign_dir / "campaign.yaml").read_text(encoding="utf-8"))
+    campaign_dir = campaigns_dir / slug
+    data = read_campaign_yaml(slug, campaigns_dir)
 
     vault_cfg = data["sources"]["obsidian_vault"]
     site_cfg = data["publishing"]["site_repo"]
-    vault = _path_from_env(vault_cfg["path_env"])
-    site_repo = _path_from_env(site_cfg["path_env"])
+    vault = _path_from_env(vault_cfg["path_env"], env, vault_cfg.get("default_path"))
+    site_repo = _path_from_env(site_cfg["path_env"], env, site_cfg.get("default_path"))
 
     return CampaignConfig(
         name=data["name"],
@@ -148,20 +169,23 @@ def _linked_pages(site_repo: Path, section: dict | None) -> LinkedPages | None:
 
 
 def _rulebooks(campaign_dir: Path, section: dict | None) -> Rulebooks:
+    """Labels and page lookups for the books the campaign chose (see matreus/rulebooks.py)."""
     if not section:
         return Rulebooks()
-    def pages(key: str) -> dict[str, int]:
-        if not section.get(key):
+    choices = parse_rulebooks(section)
+
+    def pages(file_name: str | None) -> dict[str, int]:
+        if not file_name:
             return {}
-        data = yaml.safe_load((campaign_dir / section[key]).read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load((campaign_dir / file_name).read_text(encoding="utf-8")) or {}
         return {str(name): int(page) for name, page in data.items()}
 
     return Rulebooks(
-        dmg=section.get("dmg", "DMG"),
-        phb=section.get("phb", "PHB"),
-        mm=section.get("mm", "MM"),
-        spell_pages=pages("spell_pages"),
-        creature_pages=pages("creature_pages"),
+        dmg=choices["items"].label,
+        phb=choices["spells"].label,
+        mm=choices["monsters"].label,
+        spell_pages=pages(choices["spells"].pages),
+        creature_pages=pages(choices["monsters"].pages),
     )
 
 
@@ -177,10 +201,15 @@ def _mechanics(vault: Path, section: dict | None) -> Mechanics | None:
     )
 
 
-def _path_from_env(name: str) -> Path:
-    value = os.environ.get(name)
+def _path_from_env(name: str, env: Mapping[str, str] | None = None, default_path: str | None = None) -> Path:
+    """Resolve a `*_env` key. `default_path` (relative to the repo) is only for the bundled sample campaign."""
+    value = (env or {}).get(name) or os.environ.get(name)
+    if not value and default_path:
+        value = str(REPO_ROOT / default_path)
     if not value:
-        raise RuntimeError(f"Environment variable {name} is not set. Add it to .env (see .env.example).")
+        raise RuntimeError(
+            f"Environment variable {name} is not set. Add it to .env (see .env.example), or set it in the app's settings."
+        )
     path = Path(value)
     if not path.exists():
         raise RuntimeError(f"{name} points to a path that does not exist: {path}")

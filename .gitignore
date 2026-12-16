@@ -1,4 +1,4 @@
-# Local environment (machine-specific paths, future secrets)
+# Local environment (machine-specific paths, future credentials such as API keys)
 .env
 .env.*
 !.env.example
@@ -18,3 +18,9 @@ Desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Desktop app UI: dependencies, and the build (served from matreus/app/static)
+ui/node_modules/
+matreus/app/static/
+*.tsbuildinfo
+test-artifacts/
