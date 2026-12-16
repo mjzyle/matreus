@@ -13,6 +13,7 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | --- | --- |
 | `CLAUDE.md` | Context for Claude: project purpose, working agreements, tone. |
 | `docs/engineering-log.md` | Dated log of engineering, design, and development decisions. |
+| `docs/design-records/` | One design record per app phase: architecture diagram, components, flows, decisions. See its README for the template. |
 | `docs/backlog.md` | Open toolkit work (campaign-content items go in the vault's `Backlog.md`). |
 | `campaigns/<campaign>/campaign.yaml` | Per-campaign config (committed). Names the env vars that hold local and account-specific values. |
 | `.env.example` | Committed template listing every env var the toolkit expects. |
