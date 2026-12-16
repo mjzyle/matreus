@@ -149,6 +149,11 @@ rest as the features that need them arrive.
 - GitHub Actions are pinned to commit SHAs, not tags, so a moved tag can't
   change what CI runs. The workflow's token is read-only (`contents: read`),
   and checkout doesn't keep credentials.
+- Development machines get Python and Node from mise (`mise.toml`), using only
+  its built-in Python and Node support, not third-party plugins. The file holds
+  plain versions and nothing that can run code, so mise loads it without a
+  trust prompt. Its `min_version` refuses mise releases older than 2026.6.4,
+  which have a trust bypass (CVE-2026-35533). See `docs/setup.md`.
 - The dev container downloads Node from nodejs.org and checks it against the
   published SHA-256 before installing. Its user isn't root; `sudo` is allowed
   for one command only (taking ownership of the `node_modules` volume).

@@ -12,6 +12,8 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 | Path | Purpose |
 | --- | --- |
 | `CLAUDE.md` | Context for Claude: project purpose, working agreements, tone. |
+| `mise.toml` | Python and Node versions for development, installed by mise. Setup in `docs/setup.md`. |
+| `docs/setup.md` | Setting up a Windows dev machine: mise, the pinned versions, and how mise's trust works. |
 | `docs/engineering-log.md` | Dated log of engineering, design, and development decisions. |
 | `docs/design-records/` | One design record per app phase: architecture diagram, components, flows, decisions. See its README for the template. |
 | `docs/backlog.md` | Open toolkit work (campaign-content items go in the vault's `Backlog.md`). |
@@ -30,8 +32,9 @@ A Dungeons & Dragons companion toolkit: tools and agent-driven applications that
 
 ## Development
 
+- **Python and Node versions come from `mise.toml`**, installed with [mise](https://mise.jdx.dev) (`winget install jdx.mise`, version 2026.6.4 or newer). Full steps in `docs/setup.md`. Use only mise's built-in Python and Node support, no plugins, and keep `mise.toml` to plain versions so it never needs trust. A version change goes in `mise.toml`, CI, and the dev container together (`tests/test_tool_versions.py` checks).
 - Python 3.10+, in a project-local virtual environment at `.venv` (git-ignored).
-  - Setup: `py -3.10 -m venv .venv` then `.venv\Scripts\python -m pip install -e ".[dev]"`
+  - Setup: `mise install`, then `python -m venv .venv` and `.venv\Scripts\python -m pip install -e ".[dev]"`
   - Tests: `.venv\Scripts\python -m pytest --doctest-modules matreus tests`
   - UI: `cd ui`, `npm install`, then `npm run build` (into `matreus/app/static/`), `npm test` (Vitest), `npm run typecheck`.
   - Everything at once, in the dev container: `bash .devcontainer/check.sh` (strict: a skipped test fails). UI screenshots go to `test-artifacts/screenshots/`.
