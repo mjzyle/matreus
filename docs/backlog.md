@@ -22,6 +22,21 @@ Newest entries go at the bottom.
 - **Fit:** Phase 1 (Chat and agents). Phase 1 wraps the existing sync tools as agent tools, so every call already passes through one new layer, and the check goes in that layer once rather than tool by tool. Wiring it into the CLI dry runs at the same time means the app and the CLI report the same result.
 - **Status:** committed to Phase 1 (2026-12-16).
 
+### Suggest licensed artwork for wiki pages
+
+- **What:** As new NPCs, places, and chapter scenes appear, search royalty-free sources (and art allowed under Wizards of the Coast's Fan Content Policy) and suggest a few images for each page, each with its source, license, and the credit line it needs. The DM picks one; it then goes through `matreus-image` and the existing alt-text review like any other image.
+- **Why:** The site leans on AI-generated art today, and the DM wants to replace it with art that's free to use. Finding images that fit, and keeping track of where each came from, is slow by hand.
+- **Fit:** Phase 2 (Publish flow), as a tool for the Publishing agent rather than a new agent. The design adds an agent only when an existing one passes 10 to 15 tools, and the Publishing agent already owns `matreus-image` and alt text. Phase 2's review screen already lists the pages about to go live, so "this page has no art yet" plus a row of suggestions fits on it without a new screen. Suggesting art the moment a note is created in the vault, rather than at publish time, would need the in-app editor (Phase 4) or a vault watcher that acts on its own, so that part is a *Future phase*.
+- **Open questions:** Which sources to search, and whether their terms allow automated search; D&D Beyond art was ruled out for automation because its terms forbid it. Where each image's source and license are recorded (likely the note's frontmatter, so it stays in the vault). How the Fan Content Policy's limits sit with the current rule that D&D Beyond art never goes on the public site. Art for a character can give away who they are, so suggestions follow the same "don't reveal what the page hasn't" rule as alt text.
+- **Status:** idea (2026-12-16).
+
+### Show which agents are working on a request
+
+- **What:** A live view in the app of what happens after the DM sends a prompt: the coordinator, the agents it calls, what each one is doing, which agents call each other, and when each finishes. Animated while running, and replayable afterwards from the run log.
+- **Why:** One place to see, at a glance, who's working on a request and how they're handing work around. It also helps when a request goes wrong, and it's a good portfolio demo.
+- **Fit:** Phase 1 (Chat and agents) for the data, Phase 4 (Editor and polish) for the animation. Phase 1 already streams agent progress over WebSocket and logs every run with its tool calls and tokens. If each event also records which job started it (a parent job id), the call tree comes for free, and a plain tree in the Runs panel is a small addition. That id is cheap to add while the events are being designed and awkward to add later. Phase 1 has only the coordinator and the Lore agent, though, so the picture gets interesting in Phase 3, when Session Prep calls Characters, Combat, and Items. The animated view is UI polish, which is Phase 4's work.
+- **Status:** idea (2026-12-16).
+
 ## Wiki: characters, lookup, and links
 
 Planned on 2026-11-01 and deferred. Notes from reading the tools and the vault:
