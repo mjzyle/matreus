@@ -35,7 +35,7 @@ Newest entries go at the bottom.
 - **What:** A live view in the app of what happens after the DM sends a prompt: the coordinator, the agents it calls, what each one is doing, which agents call each other, and when each finishes. Animated while running, and replayable afterwards from the run log.
 - **Why:** One place to see, at a glance, who's working on a request and how they're handing work around. It also helps when a request goes wrong, and it's a good portfolio demo.
 - **Fit:** Phase 1 (Chat and agents) for the data, Phase 4 (Editor and polish) for the animation. Phase 1 already streams agent progress over WebSocket and logs every run with its tool calls and tokens. If each event also records which job started it (a parent job id), the call tree comes for free, and a plain tree in the Runs panel is a small addition. That id is cheap to add while the events are being designed and awkward to add later. Phase 1 has only the coordinator and the Lore agent, though, so the picture gets interesting in Phase 3, when Session Prep calls Characters, Combat, and Items. The animated view is UI polish, which is Phase 4's work.
-- **Status:** idea (2026-12-16).
+- **Status:** split. The call tree (a parent job id on every streamed event and run-log entry, plus a plain tree in the Runs panel) is committed to Phase 1 (2026-12-16). The animated view is still an idea.
 
 ## Wiki: characters, lookup, and links
 
