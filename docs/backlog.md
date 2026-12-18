@@ -11,7 +11,7 @@ Each entry has four short parts:
 - **What:** the feature, in a sentence or two.
 - **Why:** the problem it solves.
 - **Fit:** where it lands on the roadmap in the app's design doc (0 Foundations, 1 Chat and agents, 2 Publish flow, 3 New prep tools, 4 Editor and polish, 5 Tauri shell). Either *Phase N*, with why it's cheap to do there, or *Future phase*, with why it doesn't fit any planned one.
-- **Status:** *idea*, *committed to Phase N* (agreed as part of that phase's work), or *done*, with the date.
+- **Status:** *blue sky* (worth writing down, not yet weighed up), *idea*, *committed to Phase N* (agreed as part of that phase's work), or *done*, with the date.
 
 Newest entries go at the bottom.
 
@@ -49,6 +49,20 @@ Newest entries go at the bottom.
   Phase 5 (Tauri) would replace this installer with Tauri's bundler, and reuse the PyInstaller-built server inside it.
 - **Open questions:** Card and sheet rendering uses Playwright's Chromium, which is a separate download of about 150 MB. The installer could ship it, or Playwright could use Microsoft Edge, which every Windows 11 PC already has. Edge would keep the installer small, but renders would depend on the Edge version installed. An unsigned exe may also be flagged by Windows Defender, so code signing needs a decision before a public release.
 - **Status:** idea (2026-12-16).
+
+### An animated figure for the coordinator
+
+- **What:** A small animated character in the chat panel that stands for the coordinator, the agent the DM talks to. It could react to what's happening: listening, thinking, handing work to other agents, finished.
+- **Why:** It gives the app a face and some personality, and it's a quick way to show at a glance that the app is busy.
+- **Fit:** Phase 4 (Editor and polish), next to the theme work and the animated agent view, which it could share states with. Phase 1's streamed agent events would already say when the coordinator is thinking or waiting on an agent, so the figure only has to listen to them. The art has to be original CSS or SVG, like the rest of the Elder Sky look.
+- **Status:** blue sky (2026-12-18).
+
+### More models and billing options for agents
+
+- **What:** Let agents run on other models, and on an API key with a spending limit the DM sets, as well as on the Claude Pro sign-in.
+- **Why:** It gives the DM a choice of cost and capability per agent, and it's what anyone else installing the app from the portfolio would need, since a Claude plan can't be shared.
+- **Fit:** Future phase. The design already keeps the AI layer behind one interface so an API-key mode can be added later, and Phase 1's run log records each run's tokens and estimated cost, so a spending limit has its numbers. Running agents on models from other providers would mean leaving the Agent SDK, which is a bigger change. Choosing between Claude models per agent is already in the design.
+- **Status:** blue sky (2026-12-18).
 
 ## Wiki: characters, lookup, and links
 
